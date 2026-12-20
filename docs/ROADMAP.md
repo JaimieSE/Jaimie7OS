@@ -170,6 +170,8 @@ There is no Phase 7. PWA and offline support are now implemented on this branch.
 - Static build from `dist/` with `public/_headers` applied. `_headers` now also sends `Cache-Control: no-cache` for `/sw.js` and the manifest's content type.
 - Acceptance: the deployed site returns the CSP and other headers from `_headers`, loads with no CSP violations in the console, and makes no requests to other origins.
 - Deployment, publishing or making the repository public needs the owner's approval.
+- Deployed as a Cloudflare Worker with static assets: `wrangler.jsonc` serves `dist/` (build command `npm run build`, deploy command `npx wrangler deploy`). Workers static assets apply `public/_headers` the same way Pages does.
+- SEVEN OS is for the owner's use only: put the site (and Pages preview deployments) behind Cloudflare Access so only the owner can open it. The manifest link uses `crossorigin="use-credentials"` so installing still works behind the Access login. Access is the only gate; the app itself has no accounts.
 
 ### PWA and offline support (implemented on this branch, not yet released)
 
