@@ -1,0 +1,52 @@
+/* Music Player. One-bit controls: square sliders with a 1px track and a white thumb. */
+.s7-player {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--s7-white);
+}
+.s7-player__buttons { display: flex; gap: 8px; }
+.s7-player__row { display: flex; align-items: center; gap: 8px; }
+.s7-player__time { min-width: 4ch; font-size: var(--s7-small); font-variant-numeric: tabular-nums; }
+.s7-player__label { min-width: 4ch; font-size: var(--s7-small); }
+.s7-player__message { margin: 0; padding: 16px; text-align: center; }
+
+.s7-player__slider {
+  flex: 1;
+  min-width: 0;
+  height: 14px;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+}
+.s7-player__slider::-webkit-slider-runnable-track {
+  height: 4px;
+  background: var(--s7-white);
+  border: 1px solid var(--s7-black);
+}
+.s7-player__slider::-moz-range-track {
+  height: 4px;
+  background: var(--s7-white);
+  border: 1px solid var(--s7-black);
+}
+.s7-player__slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 9px;
+  height: 14px;
+  margin-top: -6px;
+  background: var(--s7-white);
+  border: 1px solid var(--s7-black);
+  border-radius: 0;
+}
+.s7-player__slider::-moz-range-thumb {
+  width: 7px;
+  height: 12px;
+  background: var(--s7-white);
+  border: 1px solid var(--s7-black);
+  border-radius: 0;
+}
+.s7-player__slider:disabled::-webkit-slider-thumb { border-color: var(--s7-disabled); }
+.s7-player__slider:disabled::-moz-range-thumb { border-color: var(--s7-disabled); }
+.s7-player__slider:disabled::-webkit-slider-runnable-track { border-color: var(--s7-disabled); }
+.s7-player__slider:disabled::-moz-range-track { border-color: var(--s7-disabled); }

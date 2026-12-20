@@ -9,4 +9,5 @@ export const calculatorManifest: AppManifest = {
   description: 'Does simple arithmetic.',
   component: Calculator,
   window: { width: 200, height: 260, minWidth: 200, minHeight: 260, resizable: false },
+  singleInstance: true,
 };

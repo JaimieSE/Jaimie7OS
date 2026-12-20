@@ -54,6 +54,26 @@ export function buildMenus(active: WindowState | undefined, hasSelectedIcon: boo
   ];
 }
 
+/**
+ * True when an Option key press would type a character in a text field rather than its plain letter
+ * (for example Option-N typing "~" on a German Mac, or a dead key for accents). The shell's own
+ * shortcuts then stand aside; the active app's shortcuts (such as Save) still work.
+ */
+export function typesCharacter(e: { key: string; target: EventTarget | null }): boolean {
+  const el = e.target as HTMLElement | null;
+  const editable = !!el && (el.isContentEditable || el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !['button', 'checkbox', 'radio', 'range', 'submit', 'reset', 'file', 'color'].includes((el as HTMLInputElement).type)));
+  if (!editable) return false;
+  return e.key === 'Dead' || (e.key.length === 1 && !/^[a-z]$/i.test(e.key));
+}
+
+/** The active app's own menus, for shortcuts that apply even while typing. */
+export function appMenusOf(active: WindowState | undefined): Menu[] {
+  const app = active && registry.get(active.appId);
+  if (!app?.menus || !active) return [];
+  const menus = app.menus({ windowId: active.id, data: active.data, setData: (p) => useWindowStore.getState().setData(active.id, p) });
+  return Object.entries(menus).map(([id, items]) => ({ id, label: id, items: items ?? [] }));
+}
+
 /** Finds the enabled item whose shortcut is Option plus this key, e.g. '⌥W'. */
 export function findShortcut(menus: Menu[], code: string): Extract<MenuItem, object> | undefined {
   const letter = /^Key([A-Z])$/.exec(code)?.[1];

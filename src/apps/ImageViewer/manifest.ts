@@ -1,5 +1,6 @@
 import type { AppManifest } from '../../core/applications/types';
 import { ImageViewer } from './ImageViewer';
+import { viewerState } from './viewerState';
 
 export const imageViewerManifest: AppManifest = {
   id: 'image-viewer',
@@ -9,5 +10,16 @@ export const imageViewerManifest: AppManifest = {
   description: 'Shows PNG, JPEG, GIF and WebP images.',
   component: ImageViewer,
   window: { width: 420, height: 340, minWidth: 200, minHeight: 140, resizable: true },
+  title: (data) => (typeof data.title === 'string' ? data.title : 'Image Viewer'),
   fileTypes: ['png', 'jpg', 'jpeg', 'gif', 'webp'],
+  // No shortcuts: the shell's matcher only knows Option plus a letter, and the free letters don't suit these.
+  menus: ({ data, setData }) => {
+    const { scale } = viewerState(data);
+    return {
+      View: [
+        { label: 'Actual Size', checked: scale === 'actual', action: () => setData({ scale: 'actual' }) },
+        { label: 'Fit in Window', checked: scale === 'fit', action: () => setData({ scale: 'fit' }) },
+      ],
+    };
+  },
 };

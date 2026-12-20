@@ -69,9 +69,12 @@ function nameTaken(tree: Tree, parentId: string, name: string, ignoreId?: string
 /** "untitled folder", then "untitled folder 2", "untitled folder 3"... */
 export function uniqueName(tree: Tree, parentId: string, base: string, ignoreId?: string): string {
   if (!nameTaken(tree, parentId, base, ignoreId)) return base;
+  // Number before the extension: "notes 2.txt", not "notes.txt 2".
+  const dot = base.lastIndexOf('.');
+  const [stem, ext] = dot > 0 && base.length - dot <= 10 ? [base.slice(0, dot), base.slice(dot)] : [base, ''];
   for (let i = 2; ; i++) {
-    const suffix = ` ${i}`;
-    const candidate = base.slice(0, MAX_NAME - suffix.length) + suffix;
+    const suffix = ` ${i}${ext}`;
+    const candidate = stem.slice(0, MAX_NAME - suffix.length) + suffix;
     if (!nameTaken(tree, parentId, candidate, ignoreId)) return candidate;
   }
 }
@@ -99,10 +102,16 @@ function movable(tree: Tree, id: string): FsNode {
   return get(tree, id);
 }
 
-export function planCreateFolder(tree: Tree, parentId: string, id: string, now: number): Change {
+/** With no name, the folder is "untitled folder" (numbered if taken). A given name must be free. */
+export function planCreateFolder(tree: Tree, parentId: string, id: string, now: number, name?: string): Change {
   folder(tree, parentId);
   if (isInside(tree, parentId, TRASH)) throw new FsError('New folders can\'t be made in the Trash.');
-  const name = uniqueName(tree, parentId, 'untitled folder');
+  if (name !== undefined) {
+    const clean = checkName(name);
+    if (nameTaken(tree, parentId, clean, id)) throw new FsError(`There's already an item named "${clean}" here.`);
+    return { put: [{ id, parentId, name: clean, kind: 'folder', size: 0, created: now, modified: now }], remove: [] };
+  }
+  name = uniqueName(tree, parentId, 'untitled folder');
   return { put: [{ id, parentId, name, kind: 'folder', size: 0, created: now, modified: now }], remove: [] };
 }
 
@@ -128,14 +137,19 @@ export function planRename(tree: Tree, id: string, name: string, now: number): C
   return { put: [{ ...node, name: clean, modified: now }], remove: [] };
 }
 
-export function planMove(tree: Tree, id: string, toId: string, now: number): Change {
+/** Moves an item into a folder, optionally giving it a new name in the same step. */
+export function planMove(tree: Tree, id: string, toId: string, now: number, newName?: string): Change {
   const node = movable(tree, id);
   folder(tree, toId);
-  if (node.parentId === toId) return { put: [], remove: [] };
+  const name = newName === undefined ? node.name : checkName(newName);
+  if (node.parentId === toId && name === node.name) return { put: [], remove: [] };
   if (isInside(tree, toId, id)) throw new FsError(`"${node.name}" can't be moved into itself.`);
-  if (isInside(tree, toId, TRASH)) return planTrash(tree, id, now);
-  if (nameTaken(tree, toId, node.name, id)) throw new FsError(`There's already an item named "${node.name}" there.`);
-  return { put: [{ ...outOfTrash(node), parentId: toId, modified: now }], remove: [] };
+  if (isInside(tree, toId, TRASH)) {
+    if (newName !== undefined) throw new FsError('Items can\'t be renamed as they go into the Trash.');
+    return planTrash(tree, id, now);
+  }
+  if (nameTaken(tree, toId, name, id)) throw new FsError(`There's already an item named "${name}" there.`);
+  return { put: [{ ...outOfTrash(node), parentId: toId, name, modified: now }], remove: [] };
 }
 
 /** Moves an item to the Trash, remembering where it came from. Renames it if the Trash has one of the same name. */

@@ -86,3 +86,20 @@ describe('formatSize singular', () => {
     expect(formatSize(2)).toBe('2 bytes');
   });
 });
+
+describe('text wins over look-alike signatures', () => {
+  const enc = (s: string) => new TextEncoder().encode(s);
+  it.each(['ID3 tags are fun', 'OggS is a sound format', 'fLaC notes', 'GIF89a was a good year', 'RIFF....WAVE notes'])(
+    'treats the plain text %j as text',
+    (s) => expect(detectFormat(enc(s))).toBe('text'),
+  );
+
+  it('still sniffs real files, which contain bytes that are not text', () => {
+    expect(detectFormat(new Uint8Array([...enc('ID3'), 4, 0, 0, 0, 0, 0]))).toBe('mp3');
+    expect(detectFormat(new Uint8Array([...enc('GIF89a'), 1, 0, 1, 0, 0x80, 0, 0]))).toBe('gif');
+  });
+
+  it('treats text containing a NUL byte as binary', () => {
+    expect(detectFormat(new Uint8Array([0x68, 0x69, 0]))).toBe('binary');
+  });
+});

@@ -20,10 +20,13 @@ interface FsStore {
   tree: Tree;
   /** 'unavailable': the browser refused storage or the stored data failed its checks. Changes then last until the tab closes. */
   status: Status;
+  /** In memory only: bumped whenever a file's bytes change, so viewers know to reload. Renames don't change it. */
+  revisions: Readonly<Record<string, number>>;
   load: () => Promise<void>;
-  createFolder: (parentId: string) => Promise<string>;
+  createFolder: (parentId: string, name?: string) => Promise<string>;
   rename: (id: string, name: string) => Promise<void>;
-  move: (id: string, toId: string) => Promise<void>;
+  /** Moves an item into a folder; with newName it is renamed in the same step. */
+  move: (id: string, toId: string, newName?: string) => Promise<void>;
   trash: (id: string) => Promise<void>;
   restore: (id: string) => Promise<void>;
   emptyTrash: () => Promise<void>;
@@ -40,6 +43,7 @@ const newId = () => crypto.randomUUID();
 const memory = new Map<string, Uint8Array<ArrayBuffer>>();
 
 let queue: Promise<unknown> = Promise.resolve();
+let revision = 0;
 /** Runs filesystem changes one at a time, so each is planned against the latest tree. */
 export function exclusive<T>(fn: () => Promise<T>): Promise<T> {
   const run = queue.then(fn, fn);
@@ -82,6 +86,7 @@ export const useFsStore = create<FsStore>()((set, get) => {
   return {
     tree: {},
     status: 'loading',
+    revisions: {},
 
     load: () =>
       exclusive(async () => {
@@ -104,14 +109,14 @@ export const useFsStore = create<FsStore>()((set, get) => {
         }
       }),
 
-    createFolder: (parentId) =>
+    createFolder: (parentId, name) =>
       exclusive(async () => {
         const id = newId();
-        await commit(planCreateFolder(get().tree, parentId, id, Date.now()));
+        await commit(planCreateFolder(get().tree, parentId, id, Date.now(), name));
         return id;
       }),
     rename: (id, name) => run((t, now) => planRename(t, id, name, now)),
-    move: (id, toId) => run((t, now) => planMove(t, id, toId, now)),
+    move: (id, toId, newName) => run((t, now) => planMove(t, id, toId, now, newName)),
     trash: (id) => run((t, now) => planTrash(t, id, now)),
     restore: (id) => run((t, now) => planRestore(t, id, now)),
     emptyTrash: () => run((t) => planEmptyTrash(t)),
@@ -127,6 +132,7 @@ export const useFsStore = create<FsStore>()((set, get) => {
       exclusive(async () => {
         if (bytes.length > MAX_IMPORT_BYTES) throw new FsError(`Files can't be bigger than ${formatSize(MAX_IMPORT_BYTES)}.`);
         await commit(planWriteFile(get().tree, id, bytes.length, detectFormat(bytes), Date.now()), [[id, bytes]]);
+        set((s) => ({ revisions: { ...s.revisions, [id]: ++revision } }));
       }),
 
     async readFile(id) {
@@ -159,13 +165,16 @@ export function replaceEverything(tree: Tree, contents: Map<string, Uint8Array<A
         await db.kv.put({ key: 'settings', value: settings });
       });
       memory.clear();
-      useFsStore.setState({ tree, status: 'ok' });
+      useFsStore.setState({ tree, status: 'ok', revisions: allRevised(tree) });
     } catch (err) {
       if (wasOk) throw new FsError("The backup couldn't be saved. Nothing was changed.");
       console.warn('SEVEN OS: restore kept in memory only.', err);
       memory.clear();
       contents.forEach((bytes, id) => memory.set(id, bytes));
-      useFsStore.setState({ tree });
+      useFsStore.setState({ tree, revisions: allRevised(tree) });
     }
   });
 }
+
+/** After a restore every file's bytes may differ, even where ids match. */
+const allRevised = (tree: Tree) => Object.fromEntries(Object.keys(tree).map((id) => [id, ++revision]));

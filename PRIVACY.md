@@ -8,7 +8,9 @@ SEVEN OS stores data in your browser's IndexedDB, in a database named `seven-os`
 
 - Settings (table `kv`): desktop pattern, menu blinking, whether alert sounds are on, positions of desktop icons.
 - Files and folders (table `nodes`): each item's name, kind, size, detected format, the folder it is in, creation and modification dates, and for items in the Trash the folder they came from.
-- File contents (table `contents`): the bytes of every file you import, including files in the Trash until you empty it.
+- File contents (table `contents`): the bytes of every file you import or save in Text Editor, including files in the Trash until you empty it.
+
+Text Editor saves documents into the same `nodes` and `contents` tables; nothing else is added. Text you haven't saved, open windows and the Terminal's current folder, output and command history are kept only in memory and are gone when you close the window or the tab.
 
 A fresh disk starts with a System Folder, a Documents folder and a welcome note.
 

@@ -8,6 +8,18 @@ test('the page is served with a Content-Security-Policy header', async ({ page }
   expect(csp).toContain("default-src 'self'");
   expect(csp).toContain("script-src 'self'");
   expect(csp).toContain("connect-src 'self'");
+  // Phase 3: Image Viewer and Music Player show files through blob: URLs. Nothing broader is allowed.
+  expect(csp).toContain("img-src 'self' data: blob:;");
+  expect(csp).toContain("media-src 'self' blob:;");
+  expect(csp).not.toContain('unsafe-inline');
+  expect(csp).not.toContain('unsafe-eval');
+  expect(csp).not.toMatch(/(^|[\s:])\*/);
+  expect(csp).not.toMatch(/https?:/);
+  for (const directive of csp!.split(';').map((d) => d.trim())) {
+    if (directive.startsWith('img-src')) expect(directive).toBe("img-src 'self' data: blob:");
+    else if (directive.startsWith('media-src')) expect(directive).toBe("media-src 'self' blob:");
+    else expect(directive, directive).not.toContain('blob:');
+  }
 });
 
 test('a full session logs no errors and makes no external requests', async ({ page, guard }) => {

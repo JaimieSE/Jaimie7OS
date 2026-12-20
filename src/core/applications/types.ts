@@ -30,7 +30,7 @@ export interface AppManifest {
   singleInstance?: boolean;
   /** Window title, if it depends on the window's data. Defaults to `name`. */
   title?: (data: WindowData) => string;
-  /** Lowercase file extensions this app opens (used from Phase 2). */
+  /** Lowercase file extensions this app opens Finder opens matching files in this app with `{ fileId }`; the app must still check the file's format. */
   fileTypes?: string[];
   menus?: (ctx: AppContext) => Partial<Record<AppMenuName, MenuItem[]>>;
   /** True when closing this window would lose work. The shell then asks before closing. */

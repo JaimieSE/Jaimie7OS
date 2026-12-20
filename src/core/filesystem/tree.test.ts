@@ -101,6 +101,27 @@ describe('uniqueName', () => {
     expect(uniqueName(t, ROOT, 'untitled folder')).toBe('untitled folder 3');
   });
 
+  it('numbers before a short extension, and treats a leading dot or a long tail as part of the name', () => {
+    const { tree, docs } = makeTree();
+    const t = applyChange(tree, {
+      put: [folderNode(nextId(), docs, 'a.txt'), folderNode(nextId(), docs, '.profile'), folderNode(nextId(), docs, 'x.averyverylongtail')],
+      remove: [],
+    });
+    expect(uniqueName(t, docs, 'Welcome.txt')).toBe('Welcome 2.txt');
+    expect(uniqueName(t, docs, 'A.TXT')).toBe('A 2.TXT');
+    expect(uniqueName(t, docs, '.profile')).toBe('.profile 2');
+    expect(uniqueName(t, docs, 'x.averyverylongtail')).toBe('x.averyverylongtail 2');
+  });
+
+  it('keeps the extension when truncating a long name', () => {
+    const long = `${'y'.repeat(251)}.txt`;
+    const { tree, docs } = makeTree();
+    const t = applyChange(tree, { put: [folderNode(nextId(), docs, long)], remove: [] });
+    const name = uniqueName(t, docs, long);
+    expect(name).toHaveLength(255);
+    expect(name.endsWith(' 2.txt')).toBe(true);
+  });
+
   it('ignores the item being renamed', () => {
     const { tree, docs } = makeTree();
     expect(uniqueName(tree, ROOT, 'Documents', docs)).toBe('Documents');
@@ -142,7 +163,7 @@ describe('planCreateFolder and planAddFile', () => {
     const { tree, docs } = makeTree();
     const id = nextId();
     const change = planAddFile(tree, docs, id, '  note.TXT ', 5, 'text', NOW);
-    expect(change.put[0]).toMatchObject({ id, parentId: docs, name: 'note.TXT 2', kind: 'file', format: 'text', size: 5 });
+    expect(change.put[0]).toMatchObject({ id, parentId: docs, name: 'note 2.TXT', kind: 'file', format: 'text', size: 5 });
   });
 
   it('rejects an invalid file name', () => {
@@ -258,7 +279,7 @@ describe('planTrash and planRestore', () => {
     t = run(t, planTrash(t, other, NOW));
     t = run(t, planTrash(t, note, NOW));
     expect(at(t, other).name).toBe('note.txt');
-    expect(at(t, note).name).toBe('Note.txt 2');
+    expect(at(t, note).name).toBe('Note 2.txt');
   });
 
   it('does nothing for an item already in the Trash', () => {
@@ -294,7 +315,7 @@ describe('planTrash and planRestore', () => {
     const { tree, note, docs } = makeTree();
     let t = run(tree, planTrash(tree, note, NOW));
     t = applyChange(t, { put: [fileNode(nextId(), docs, 'NOTE.txt')], remove: [] });
-    expect(run(t, planRestore(t, note, NOW))[note]).toMatchObject({ parentId: docs, name: 'Note.txt 2' });
+    expect(run(t, planRestore(t, note, NOW))[note]).toMatchObject({ parentId: docs, name: 'Note 2.txt' });
   });
 
   it('Put Away rejects items not directly in the Trash', () => {

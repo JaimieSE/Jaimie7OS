@@ -1,6 +1,6 @@
 # Architecture
 
-SEVEN OS is a single-page React app with no backend. This document describes how the code is organised (Phase 1, plus the Phase 2 filesystem on this branch) and how it is expected to grow.
+SEVEN OS is a single-page React app with no backend. This document describes how the code is organised (Phase 1, plus the Phase 2 filesystem and the Phase 3 apps on this branch) and how it is expected to grow.
 
 ## Layout of the source
 
@@ -8,10 +8,10 @@ SEVEN OS is a single-page React app with no backend. This document describes how
 | --- | --- |
 | `src/core/` | OS services with no UI: app registry, window manager, settings, persistence, the virtual filesystem, backup and restore, sound. |
 | `src/shell/` | The desktop UI: menu bar, desktop and icons, windows, context menu, alert dialogs, shell actions (`actions.ts`) and item drag and drop (`fileDrag.ts`). |
-| `src/apps/` | One folder per app. `src/apps/index.ts` lists every app. |
+| `src/apps/` | One folder per app: component, manifest, pure logic, tests and the app's own CSS file. `src/apps/index.ts` lists every app. |
 | `src/components/ui/` | Shared controls (`Button`, `Checkbox`, `Radio`), `MenuList` and the pixel-art `Icon` set. |
-| `src/themes/system7-classic/` | The only theme: `theme.css` and the desktop patterns. |
-| `src/hooks/` | Shared React hooks (`useViewport`). |
+| `src/themes/system7-classic/` | The only theme: `theme.css` (custom properties, shared styles, and the Finder, Control Panels and About styles) and the desktop patterns. |
+| `src/hooks/` | Shared React hooks (`useViewport`, `useFileUrl`). |
 
 `src/main.tsx` loads the font and theme CSS, calls `registerApps()`, then renders `App`. `App` loads settings and the filesystem, sets `data-theme` on the `<html>` element and shows the start-up screen, the desktop or the shut-down screen depending on the desktop phase.
 
@@ -38,6 +38,7 @@ A manifest has:
 - `title(data)` (optional): window title derived from the window's data; defaults to `name`
 - `fileTypes` (optional): lowercase extensions the app opens. `forFile(name)` returns the first registered app whose `fileTypes` contains the name's extension (case-insensitive), or `undefined`
 - `menus(ctx)` (optional): items for the File and View menus while one of the app's windows is active
+- `hasUnsavedChanges(data)` (optional): true when closing the window would lose work (see [Unsaved changes](#unsaved-changes))
 
 ### Window manager
 
@@ -68,19 +69,76 @@ Actions: `open(appId, data?)`, `close`, `closeAll`, `focus`, `move`, `resize`, `
 The virtual filesystem lives in `src/core/filesystem/` and never refers to files on the host computer.
 
 - **Tree** (`tree.ts`): pure data and functions. An `FsNode` has `id`, `parentId`, `name`, `kind` (`folder` or `file`), `format` (files only), `size`, `created`, `modified` and, for items in the Trash, `trashedFrom`. The tree is a map of nodes keyed by id. Two fixed folders have no parent: `ROOT` (`'root'`, shown as Seven HD) and `TRASH` (`'trash'`). Other ids are `crypto.randomUUID()` values.
-- **Names**: `checkName` trims a name and rejects empty names, names over 255 characters, `/`, `.` and `..`, and control characters (through `isValidName`). Names are unique within a folder, ignoring case; new folders and imported files get a numbered name ("untitled folder 2") instead of clashing, while Rename and Move refuse a clash.
-- **Plans**: each operation is a pure `plan…` function (`planCreateFolder`, `planAddFile`, `planRename`, `planMove`, `planTrash`, `planRestore`, `planEmptyTrash`) that checks the tree and returns a `Change` (`put` nodes and `remove` ids), or throws an `FsError` whose message is written for the user. `applyChange` applies a change to a tree. Seven HD and the Trash can't be renamed, moved or trashed; nothing can be created in the Trash; a folder can't move into itself; moving onto the Trash is the same as Move to Trash.
+- **Names**: `checkName` trims a name and rejects empty names, names over 255 characters, `/`, `.` and `..`, and control characters (through `isValidName`). Names are unique within a folder, ignoring case; new folders and imported files get a numbered name ("untitled folder 2", or "notes 2.txt" with the number before an extension of up to 9 characters) instead of clashing, while Rename and Move refuse a clash.
+- **Plans**: each operation is a pure `plan…` function (`planCreateFolder`, `planAddFile`, `planWriteFile`, `planRename`, `planMove`, `planTrash`, `planRestore`, `planEmptyTrash`) that checks the tree and returns a `Change` (`put` nodes and `remove` ids), or throws an `FsError` whose message is written for the user. `applyChange` applies a change to a tree. Seven HD and the Trash can't be renamed, moved or trashed; nothing can be created in the Trash; a folder can't move into itself; moving onto the Trash is the same as Move to Trash. `planCreateFolder` takes an optional name, which must be free; `planMove` takes an optional new name, applied in the same step (not allowed when moving into the Trash); `planWriteFile` refuses folders and items in the Trash.
 - **Trash and Put Away**: Move to Trash records the old folder in `trashedFrom` and renames the item if the Trash already has that name. Put Away returns it there, or to Seven HD if that folder is gone or is itself in the Trash. Empty Trash removes everything inside the Trash, records and bytes.
-- **Store** (`fsStore.ts`): the Zustand store `useFsStore` holds `tree` and `status` (`loading`, `ok`, `unavailable`). Every change is planned against the latest tree and written in one Dexie transaction over `nodes` and `contents`; the in-memory tree is updated only after the write succeeds, so a failed write changes nothing and the user sees "The disk couldn't be updated, so nothing was changed." Changes are serialized with `exclusive()`, so each one is planned after the previous one has finished.
+- **Store** (`fsStore.ts`): the Zustand store `useFsStore` holds `tree` and `status` (`loading`, `ok`, `unavailable`). Every change is planned against the latest tree and written in one Dexie transaction over `nodes` and `contents`; the in-memory tree is updated only after the write succeeds, so a failed write changes nothing and the user sees "The disk couldn't be updated, so nothing was changed." Changes are serialized with `exclusive()`, so each one is planned after the previous one has finished. Store actions: `createFolder(parentId, name?)`, `rename`, `move(id, toId, newName?)`, `trash`, `restore`, `emptyTrash`, `addFile`, `writeFile(id, bytes)`, `readFile`, `readAllContents`.
+- **Writes and revisions**: `writeFile` replaces a file's bytes (up to 5 MB), detects its format again and updates its size and modification date. The store also keeps `revisions`, in memory only: a number per file id that is bumped on every `writeFile` and, for every file, on a Restore. Renames and moves don't change it. Viewers use it to know when to reload a file's bytes.
 - **Loading**: stored records are checked by `validateTree`, which rejects the whole list on any bad field, duplicate id, missing parent, cycle or name clash. An empty database is seeded with Seven HD (System Folder, Documents with `Welcome.txt`) and an empty Trash.
 - **In-memory fallback**: if IndexedDB is unavailable or the stored records fail validation, `status` becomes `unavailable`, a fresh seeded tree is used, file bytes are kept in a memory map, and Finder shows "Changes won't be saved". Stored data is left untouched, and changes (including a Restore) last only until the tab closes.
-- **Contents** (`content.ts`): records and bytes are kept in separate tables so listings stay small. `detectFormat` decides a file's `format` (`text`, `png`, `jpeg`, `gif`, `webp` or `binary`) from its bytes only, never its name. `readFile(id)` returns a file's bytes and fails if they are missing or their length doesn't match the record. Imports are limited to 5 MB per file (`MAX_IMPORT_BYTES`).
+- **Contents** (`content.ts`): records and bytes are kept in separate tables so listings stay small. `detectFormat` decides a file's `format` (`text`, `png`, `jpeg`, `gif`, `webp`, `mp3`, `wav`, `ogg`, `flac` or `binary`) from its bytes only, never its name. Valid UTF-8 with no NUL bytes is `text` even if it starts like an image or sound signature, so a text file can't be passed off as media. `IMAGE_FORMATS` and `AUDIO_FORMATS` list the media formats, `FORMAT_LABELS` names each format and `FORMAT_MIME` gives the MIME type used for blob URLs. `readFile(id)` returns a file's bytes and fails if they are missing or their length doesn't match the record. Imports are limited to 5 MB per file (`MAX_IMPORT_BYTES`).
 - **Host files** (`hostFiles.ts`): the only places SEVEN OS touches the host computer, and only on a user action. `pickFiles` opens the browser's file picker; `downloadBytes` saves bytes as a download, always as `application/octet-stream`.
-- **Paths** (`path.ts`): `parsePath` and `isValidName` define virtual paths (absolute, `/`-separated, no `.` or `..`, no control characters, names up to 255 characters, depth up to 64). The Phase 2 store addresses items by id; `isValidName` is used for names, and `parsePath` is kept for path input such as the Phase 3 terminal.
+- **Paths** (`path.ts`): `parsePath` and `isValidName` define virtual paths (absolute, `/`-separated, no `.` or `..`, no control characters, names up to 255 characters, depth up to 64). The store addresses items by id; `isValidName` is used for names.
+- **Typed paths** (`resolve.ts`): `resolvePath(tree, cwdId, input)` turns a path typed in the Terminal into an id. `/` is Seven HD; relative paths start at the current folder; `.` and `..` are allowed and `..` stops at Seven HD; every other segment goes through `isValidName`; matching is exact first, then ignoring case. Input is limited to 1024 characters and 64 parts and may not contain control characters. The Trash and anything in it are never found. `pathOf(tree, id)` gives the path back (`null` for missing or trashed items) and `splitParent` splits a path into its folder and last name for `mkdir` and `mv`.
 
 ### Backup and restore
 
 `src/core/backup.ts` writes a backup as one JSON object: `format: 'seven-os-backup'`, `version: 1`, `created`, `settings`, `items` (every node) and `contents` (file bytes in base64, keyed by id). `parseBackup` checks everything before any change: the format and version, the items through `validateTree`, every file's contents (present, valid base64, the recorded size), no contents without a file, and the settings through `validateSettings` (invalid settings fall back to defaults rather than rejecting the backup). Restore reads files up to 200 MB (`MAX_BACKUP_BYTES`), asks for confirmation, closes all windows, then `replaceEverything` replaces `nodes`, `contents` and the settings in one transaction.
+
+## Apps
+
+| App | Folder | Opens | Notes |
+| --- | --- | --- | --- |
+| Finder | `Finder/` | folders | Browses and changes the filesystem (Phase 2). |
+| Control Panels, About | `ControlPanels/`, `About/` | | Phase 1. |
+| Text Editor | `TextEditor/` | `txt` | `textEditor.ts`: `editorState`, `readText`, `saveDocument`, `confirmRevert`. |
+| Calculator | `Calculator/` | | `calculator.ts`: a pure reducer over key presses, no `eval`. Single instance. |
+| Image Viewer | `ImageViewer/` | `png`, `jpg`, `jpeg`, `gif`, `webp` | `viewerState.ts`: window data and `fileProblem`. View > Actual Size or Fit in Window. |
+| Terminal | `Terminal/` | | `commands.ts`: tokenizer, allowlist and commands. |
+| Music Player | `MusicPlayer/` | `mp3`, `wav`, `ogg`, `flac` | `playerState.ts`: window data, time formatting, clamping. One file per window; no playlist. |
+
+Each app keeps its pure logic in a plain module next to the component, so it is unit tested without the DOM, and imports its own CSS file (for example `textEditor.css`) from the component.
+
+### How files open
+
+1. Finder's `openItem` calls `registry.forFile(name)`, which picks an app by the file name's extension. If none matches, Finder shows an alert.
+2. The app's window opens with `{ fileId }` in its data.
+3. The app checks `fileId` and the node's detected `format`, because the extension proves nothing. Text Editor accepts only `text` and decodes strictly as UTF-8; Image Viewer and Music Player accept only `IMAGE_FORMATS` and `AUDIO_FORMATS`. Anything else shows a message, for example `"x.png" isn't an image this application can open.`
+4. Text is read with `readFile`. Images and sounds go through `useFileUrl`.
+
+The title of a file's window follows the file's name, so a rename in Finder shows at once.
+
+### useFileUrl and blob URLs
+
+`useFileUrl(fileId, formats)` (`src/hooks/useFileUrl.ts`) loads a file as a `blob:` URL for `<img>` or `<audio>`:
+
+- Only files whose detected format is in `formats` are loaded. The blob's MIME type comes from `FORMAT_MIME` for that format, never from the name.
+- The URL is keyed by file id and revision, so a rename or move doesn't reload the file, but `writeFile` or a Restore does.
+- The URL is revoked when the key changes or the component unmounts. Music Player also pauses its `<audio>` when the window closes or the file changes.
+- It returns `loading`, `ready` (with `url`, `name`, `format`) or `error` with a message for the user. An image that fails to decode shows "This image is damaged."; a sound that fails shows "This sound can't be played."
+
+### Text Editor
+
+The text lives in window data (`fileId`, `text`, `dirty`, `title`) until File > Save (⌥S). Save calls `writeFile` for an existing file, or `addFile` in Documents (Seven HD if there is no Documents folder) as "untitled.txt", "untitled 2.txt" and so on, for a new document. Save refuses text over 5 MB, a file that no longer exists, a file that isn't a text document and a file in the Trash, and keeps the text in the window. It marks the window clean only if the text didn't change while saving. Revert to Saved… asks, then reads the file again. The text is shown in a `<textarea>`, never as HTML. There is no Save As and no choice of folder.
+
+### Unsaved changes
+
+An app reports unsaved work through `hasUnsavedChanges(data)` in its manifest (Text Editor: `data.dirty === true`). The shell uses it in `src/shell/actions.ts`:
+
+- `requestClose(id)`, used by the close box and File > Close Window, closes at once if nothing is unsaved, and otherwise asks `Close "…" without saving?` with Cancel (default) and Don't Save.
+- `unsavedWindows()` lists windows with unsaved work. Restart… and Shut Down then say how many documents will lose changes and make Cancel the default button; Shut Down asks only in that case.
+
+`useWindowStore.close` itself never asks; it is for code that has already decided. While any window has unsaved work, `App.tsx` also asks the browser to warn before the tab closes or reloads.
+
+### Terminal
+
+The Terminal never runs anything on the host and never evaluates input:
+
+- `tokenize` splits input into words with its own rules: spaces separate words, `'…'` and `"…"` quote, `\` escapes the next character. Unquoted `*`, `?`, `[`, `]`, `|`, `&`, `;`, `<`, `>`, `$` and backticks are refused (quoted, they are ordinary characters in a name), so there are no globs, pipes, redirection, variables or substitution, by design. Control characters and input over 1024 characters are refused.
+- The first word must be one of the commands in `COMMANDS`: `help`, `ls [-l]`, `cd`, `pwd`, `cat`, `mkdir`, `rm`, `mv`, `echo`, `clear`. Anything else is "isn't a command".
+- Paths go through `resolve.ts` (above). The Trash can't be reached.
+- Commands act only through the filesystem store actions passed in (`createFolder`, `rename`, `move`, `trash`, `readFile`), so every change goes through the same plans and checks as Finder. `rm` always moves to the Trash; nothing is deleted for good. `cat` shows text files only, up to 64 KB of characters.
+- Errors come back as output lines; nothing is thrown. The current folder is kept in window data (`cwd`); the output (last 500 lines) and command history (last 100, Up and Down arrows) are kept in the component's memory and are gone when the window closes.
 
 ## Communication between parts
 
@@ -88,11 +146,11 @@ There is no global event bus. Parts communicate through Zustand stores (window, 
 
 ## Shell
 
-- **Menu bar** (`src/shell/MenuBar/`): `buildMenus` produces the SEVEN, File, Edit, View and Special menus from the active window and desktop selection. An app's `menus(ctx)` result is appended to File and replaces View. Items not yet implemented are shown disabled. Shortcuts are Option (Alt) plus a letter, matched by `findShortcut`, so they do not clash with the browser's Ctrl and Cmd shortcuts.
+- **Menu bar** (`src/shell/MenuBar/`): `buildMenus` produces the SEVEN, File, Edit, View and Special menus from the active window and desktop selection. An app's `menus(ctx)` result is appended to File and replaces View. Items not yet implemented are shown disabled. Shortcuts are Option (Alt) plus a letter, matched by `findShortcut` on the physical key (`KeyA` to `KeyZ`, so digits can't be shortcuts), so they do not clash with the browser's Ctrl and Cmd shortcuts. In a text field, an Option key that types a character other than its plain letter (as on a Mac, or a dead key for accents) runs only the active app's own shortcuts (`typesCharacter`, `appMenusOf`): Option still types special characters, while Text Editor's Save ⌥S still works. No shortcut runs while an alert is open.
 - **Desktop** (`src/shell/Desktop/`): the fixed desktop items (Seven HD, Control Panels, About SEVEN OS, Trash), grid snapping and saved icon positions. Items with a `dropFolderId` (Seven HD and Trash) accept dragged items and move them into that folder.
-- **Window** (`src/shell/Window/Window.tsx`): title bar, close and zoom boxes, dragging and resizing. It renders the app's component inside.
-- **Dialogs** (`src/shell/Dialogs/`): one modal alert at a time through `showAlert`. `attempt(action)` runs an action and shows any failure as an alert: an `FsError` message as written, anything else as "Something went wrong, so nothing was changed."
-- **Actions** (`src/shell/actions.ts`): open app, open selected icon, clean up desktop, restart, shut down, Empty Trash… (with confirmation), Back Up… and Restore… (with confirmation).
+- **Window** (`src/shell/Window/Window.tsx`): title bar, close and zoom boxes, dragging and resizing. It renders the app's component inside. The close box goes through `requestClose`.
+- **Dialogs** (`src/shell/Dialogs/`): one modal alert at a time through `showAlert`. The alert's message is its accessible name and its detail the accessible description. Escape presses a button labelled Cancel; with no Cancel button a one-button alert is dismissed, and otherwise Escape does nothing, so it can never choose a destructive button. `attempt(action)` runs an action and shows any failure as an alert: an `FsError` message as written, anything else as "Something went wrong, so nothing was changed."
+- **Actions** (`src/shell/actions.ts`): open app, open selected icon, clean up desktop, restart, shut down, `requestClose` and `unsavedWindows`, Empty Trash… (with confirmation), Back Up… and Restore… (with confirmation).
 - **Drag and drop** (`src/shell/fileDrag.ts`): `dragItemProps` and `dropIntoProps` move items between folders using a private drag type, so drops from outside the browser are ignored.
 
 ## Theme architecture
@@ -114,4 +172,4 @@ The font is Pixelify Sans (SIL Open Font License), bundled through @fontsource. 
 
 ## Hosting
 
-The build is a static site in `dist/`. `public/_headers` sets the Content-Security-Policy and other security headers for Cloudflare Pages. `vite preview` sends the same Content-Security-Policy (read from `_headers` in `vite.config.ts`), so end-to-end tests run under it. `vite dev` does not send it.
+The build is a static site in `dist/`. `public/_headers` sets the Content-Security-Policy and other security headers for Cloudflare Pages. `vite preview` sends the same Content-Security-Policy (read from `_headers` in `vite.config.ts`), so end-to-end tests run under it. `vite dev` does not send it. The policy allows `blob:` in `img-src` and `media-src` for Image Viewer and Music Player (see [SECURITY.md](../SECURITY.md)).

@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../App';
 import { registerApps } from '../apps';
@@ -310,5 +310,89 @@ describe('Special menu', () => {
     await user.click(screen.getByRole('button', { name: 'Restart' }));
     expect(windows()).toEqual([]);
     expect(useDesktopStore.getState().phase).toBe('starting');
+  });
+});
+
+describe('Option shortcuts in text fields', () => {
+  it('lets Option type a character in a text field instead of running a shortcut', () => {
+    render(
+      <>
+        <MenuBar />
+        <input aria-label="Field" />
+      </>,
+    );
+    const field = screen.getByRole('textbox', { name: 'Field' });
+    field.focus();
+    // Option-N on a Mac types "˜" (a dead key on US layouts, "~" on German ones).
+    expect(fireEvent.keyDown(field, { key: '~', code: 'KeyN', altKey: true })).toBe(true);
+    expect(fireEvent.keyDown(field, { key: 'Dead', code: 'KeyN', altKey: true })).toBe(true);
+    expect(windows()).toHaveLength(0);
+  });
+
+  it('still runs the shortcut when the key gives its plain letter (Alt on Windows and Linux)', () => {
+    render(
+      <>
+        <MenuBar />
+        <input aria-label="Field" />
+      </>,
+    );
+    const field = screen.getByRole('textbox', { name: 'Field' });
+    field.focus();
+    expect(fireEvent.keyDown(field, { key: 'n', code: 'KeyN', altKey: true })).toBe(false);
+    expect(appIds()).toEqual(['finder']);
+  });
+
+  it("still runs the active app's own shortcuts in a text field (Save in the Text Editor)", async () => {
+    const id = useWindowStore.getState().open('text-editor', { text: 'Hi', dirty: true });
+    render(
+      <>
+        <MenuBar />
+        <AlertDialog />
+        <input aria-label="Field" />
+      </>,
+    );
+    const field = screen.getByRole('textbox', { name: 'Field' });
+    field.focus();
+    // Option-S types "ß" on a US Mac; Save still wins because it is the app's own shortcut.
+    expect(fireEvent.keyDown(field, { key: 'ß', code: 'KeyS', altKey: true })).toBe(false);
+    await waitFor(() => expect(windows().find((w) => w.id === id)?.data.dirty).toBe(false));
+  });
+
+  it('runs the shortcut outside text fields whatever character the key makes', () => {
+    render(<MenuBar />);
+    fireEvent.keyDown(document.body, { key: '~', code: 'KeyN', altKey: true });
+    expect(appIds()).toEqual(['finder']);
+  });
+});
+
+describe('Escape in alerts', () => {
+  it('presses Cancel, never another button', async () => {
+    const user = userEvent.setup();
+    const destroy = vi.fn();
+    render(<AlertDialog />);
+    act(() => useAlertStore.getState().show({ message: 'Close?', buttons: [{ label: 'Cancel', isDefault: true }, { label: "Don't Save", action: destroy }] }));
+    await user.keyboard('{Escape}');
+    expect(destroy).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+
+  it('does nothing when there is no Cancel and more than one button', async () => {
+    const user = userEvent.setup();
+    const a = vi.fn();
+    const b = vi.fn();
+    render(<AlertDialog />);
+    act(() => useAlertStore.getState().show({ message: 'Pick', buttons: [{ label: 'A', action: a, isDefault: true }, { label: 'B', action: b }] }));
+    await user.keyboard('{Escape}');
+    expect(a).not.toHaveBeenCalled();
+    expect(b).not.toHaveBeenCalled();
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+  });
+
+  it('dismisses a one-button alert', async () => {
+    const user = userEvent.setup();
+    render(<AlertDialog />);
+    act(() => useAlertStore.getState().show({ message: 'Done', buttons: [{ label: 'OK', isDefault: true }] }));
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 });

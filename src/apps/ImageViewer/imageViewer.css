@@ -1,0 +1,25 @@
+/* Image Viewer. One-bit: the window is white, messages are plain text, the image sits centred. */
+.s7-imageviewer {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  background: var(--s7-white);
+}
+.s7-imageviewer__image {
+  display: block;
+  margin: auto; /* centres, and still lets an oversized image scroll from its top-left corner */
+  image-rendering: pixelated;
+}
+.s7-imageviewer--fit { overflow: hidden; }
+.s7-imageviewer--fit .s7-imageviewer__image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.s7-imageviewer--actual { overflow: auto; }
+.s7-imageviewer--actual .s7-imageviewer__image { flex: none; }
+.s7-imageviewer__message {
+  margin: 0;
+  padding: 16px;
+  text-align: center;
+}

@@ -231,10 +231,11 @@ test.describe('import and export', () => {
 
   test('opening a file no application claims shows an alert', async ({ page }) => {
     await boot(page);
-    const docs = await openFolder(page, await openHd(page), 'Documents');
-    await item(docs, 'Welcome.txt').dblclick();
-    await dismiss(page, 'There\'s no application that can open "Welcome.txt".');
-    await expect(page.locator('section.s7-window')).toHaveCount(2);
+    const hd = await openHd(page);
+    await importFiles(page, [text('notes.md', '# Notes\n')]);
+    await item(hd, 'notes.md').dblclick();
+    await dismiss(page, 'There\'s no application that can open "notes.md".');
+    await expect(page.locator('section.s7-window')).toHaveCount(1);
   });
 
   test('imported HTML is stored as data and never rendered', async ({ page }) => {

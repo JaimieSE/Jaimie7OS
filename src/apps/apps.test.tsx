@@ -137,11 +137,12 @@ describe('Finder', () => {
 
   it('shows an alert when no app can open a document', async () => {
     const user = userEvent.setup();
+    await useFsStore.getState().addFile(idOf('Documents'), 'notes.md', new TextEncoder().encode('# notes'));
     useWindowStore.getState().open('finder', { folderId: idOf('Documents') });
     render(<Shell />);
-    await user.dblClick(screen.getByRole('button', { name: 'Welcome.txt' }));
+    await user.dblClick(screen.getByRole('button', { name: 'notes.md' }));
 
-    const alert = screen.getByRole('alertdialog', { name: 'There\'s no application that can open "Welcome.txt".' });
+    const alert = screen.getByRole('alertdialog', { name: 'There\'s no application that can open "notes.md".' });
     await user.click(within(alert).getByRole('button', { name: 'OK' }));
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(windows()).toHaveLength(1);

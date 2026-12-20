@@ -7,7 +7,23 @@ const startsWith = (b: Uint8Array, sig: number[], at = 0) => sig.every((v, i) =>
 const ascii = (s: string) => [...s].map((c) => c.charCodeAt(0));
 
 /** Works out what bytes are from their content. File name extensions are never trusted. */
+function isText(bytes: Uint8Array): boolean {
+  if (bytes.includes(0)) return false;
+  try {
+    new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Works out what bytes are from their content. File name extensions are never trusted.
+ * Valid UTF-8 with no NUL bytes is text, even if it happens to start like an image or sound
+ * (real image and audio files always contain bytes that rule that out).
+ */
 export function detectFormat(bytes: Uint8Array): FileFormat {
+  if (isText(bytes)) return 'text';
   if (startsWith(bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return 'png';
   if (startsWith(bytes, [0xff, 0xd8, 0xff])) return 'jpeg';
   if (startsWith(bytes, ascii('GIF87a')) || startsWith(bytes, ascii('GIF89a'))) return 'gif';
@@ -16,13 +32,7 @@ export function detectFormat(bytes: Uint8Array): FileFormat {
   if (startsWith(bytes, ascii('OggS'))) return 'ogg';
   if (startsWith(bytes, ascii('fLaC'))) return 'flac';
   if (startsWith(bytes, ascii('ID3')) || (bytes[0] === 0xff && [0xfb, 0xfa, 0xf3, 0xf2].includes(bytes[1] ?? 0))) return 'mp3';
-  if (bytes.includes(0)) return 'binary';
-  try {
-    new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-    return 'text';
-  } catch {
-    return 'binary';
-  }
+  return 'binary';
 }
 
 export const FORMAT_LABELS: Record<FileFormat, string> = {

@@ -2,7 +2,7 @@
 
 SEVEN OS is a desktop environment that runs in a web browser, inspired by the look and feel of Macintosh System 7. It is local-first: everything it stores stays in your browser, and it makes no network calls of its own.
 
-The version in `package.json` is still 0.1.0. Phase 1, the desktop foundation, is done. Phase 2, the virtual filesystem, is implemented on this branch but not yet released.
+The version in `package.json` is still 0.1.0. Phase 1, the desktop foundation, is done. Phase 2, the virtual filesystem, and Phase 3, the apps, are implemented on this branch but not yet released.
 
 ## Features
 
@@ -24,7 +24,17 @@ Phase 2 adds:
 - A Trash: Move to Trash, Put Away, and Special > Empty Trash… with confirmation. Items can also be dragged onto the Seven HD and Trash desktop icons.
 - File > Import… copies files (up to 5 MB each) from your computer, and File > Export… saves a file back to it.
 - Special > Back Up… saves every file, folder and setting as one JSON file; Special > Restore… replaces everything with a backup after checking it.
-- Files open in the app registered for their extension. No app registers one yet; viewers and editors arrive in Phase 3.
+- Files open in the app registered for their extension, or Finder says no application can open them.
+
+Phase 3 adds five apps, opened from the SEVEN menu. Text Editor, Image Viewer and Music Player also open files from Finder:
+
+- Text Editor: writes and edits plain text (`.txt`) documents. File > Save (Option+S) and Revert to Saved…; new documents are saved to Documents. It asks before closing a window with unsaved changes.
+- Calculator: simple arithmetic, from the keypad or the keyboard.
+- Image Viewer: shows PNG, JPEG, GIF and WebP images, at actual size or fitted to the window.
+- Terminal: a few commands (`ls`, `cd`, `pwd`, `cat`, `mkdir`, `rm`, `mv`, `echo`, `clear`, `help`) on the SEVEN OS files only. `rm` moves items to the Trash.
+- Music Player: plays MP3, WAV, Ogg and FLAC files, with play, pause, stop, position and volume.
+
+Restart and Shut Down warn when a document has unsaved changes.
 
 There are no accounts, analytics, telemetry or backend.
 
@@ -64,7 +74,7 @@ Before running `npm run e2e` for the first time you may need to install a browse
 
 1. Desktop foundation (v0.1.0, done).
 2. Virtual filesystem in IndexedDB, Finder file operations, Trash, import, export and backup (implemented on this branch).
-3. Apps: text editor, calculator, image viewer, a terminal limited to the virtual filesystem, music player.
+3. Apps: text editor, calculator, image viewer, a terminal limited to the virtual filesystem, music player (implemented on this branch).
 4. Advanced desktop: shortcuts, window snapping, multiple desktops, search, notifications, clipboard.
 5. Creative apps: paint, code editor, photo editor.
 6. Experimental: further themes, desktop pets, dynamic wallpaper.

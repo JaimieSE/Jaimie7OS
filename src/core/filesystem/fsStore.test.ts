@@ -168,7 +168,7 @@ describe('filesystem store: operations', () => {
     ]);
     const [x, y] = await Promise.all([fs().addFile(ROOT, 'same.txt', text('1')), fs().addFile(ROOT, 'SAME.txt', text('2'))]);
     expect(node(x).name).toBe('same.txt');
-    expect(node(y).name).toBe('SAME.txt 2');
+    expect(node(y).name).toBe('SAME 2.txt');
   });
 
   it('exclusive runs tasks one at a time and keeps going after a failure', async () => {
@@ -238,5 +238,44 @@ describe('filesystem store: operations', () => {
     expect(await db.nodes.count()).toBe(3);
     expect(decode(await fs().readFile(welcome.id))).toBe('hi');
     expect((await db.kv.get('settings'))?.value).toEqual({ soundEnabled: false });
+  });
+});
+
+describe('filesystem store: writeFile', () => {
+  it('replaces the bytes, size, format and date, and survives a reload', async () => {
+    await fs().load();
+    const welcome = byName('Welcome.txt');
+    await fs().writeFile(welcome.id, text('New text.'));
+    expect(node(welcome.id)).toMatchObject({ size: 9, format: 'text' });
+    expect(node(welcome.id).modified).toBeGreaterThanOrEqual(welcome.modified);
+    await freshLoad();
+    expect(decode(await fs().readFile(welcome.id))).toBe('New text.');
+  });
+
+  it('detects the format again from the new bytes', async () => {
+    await fs().load();
+    const welcome = byName('Welcome.txt');
+    await fs().writeFile(welcome.id, new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0]));
+    expect(node(welcome.id).format).toBe('png');
+  });
+
+  it('refuses a missing file, a folder, a file in the Trash and anything over 5 MB', async () => {
+    await fs().load();
+    const welcome = byName('Welcome.txt');
+    await expect(fs().writeFile('00000000-0000-0000-0000-000000000000', text('x'))).rejects.toThrow(FsError);
+    await expect(fs().writeFile(byName('Documents').id, text('x'))).rejects.toThrow(FsError);
+    await expect(fs().writeFile(welcome.id, new Uint8Array(5 * 1024 * 1024 + 1))).rejects.toThrow(FsError);
+    await fs().trash(welcome.id);
+    await expect(fs().writeFile(welcome.id, text('x'))).rejects.toThrow(/Trash/);
+  });
+
+  it('leaves the old contents if the write fails', async () => {
+    await fs().load();
+    const welcome = byName('Welcome.txt');
+    const before = decode(await fs().readFile(welcome.id));
+    vi.spyOn(db, 'transaction').mockRejectedValueOnce(new Error('quota'));
+    await expect(fs().writeFile(welcome.id, text('Lost'))).rejects.toThrow(FsError);
+    expect(node(welcome.id).size).toBe(welcome.size);
+    expect(decode(await fs().readFile(welcome.id))).toBe(before);
   });
 });

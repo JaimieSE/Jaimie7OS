@@ -1,0 +1,16 @@
+/* Text Editor: a plain text area with a one-line status bar. */
+.s7-editor { display: flex; flex-direction: column; height: 100%; }
+.s7-editor__text {
+  flex: 1; min-height: 0; width: 100%; box-sizing: border-box; margin: 0; padding: 4px 6px;
+  border: 0; border-radius: 0; outline: none; resize: none;
+  font: inherit; font-size: var(--s7-text); line-height: 1.35;
+  color: var(--s7-black); background: var(--s7-white);
+  scrollbar-color: var(--s7-black) var(--s7-white);
+}
+.s7-editor__text::selection { background: var(--s7-black); color: var(--s7-white); }
+.s7-editor__status {
+  flex: none; height: 16px; margin: 0; padding: 0 6px;
+  font-size: var(--s7-small); line-height: 16px;
+  border-top: 1px solid var(--s7-black); background: var(--s7-white);
+}
+.s7-editor__message { margin: 24px; text-align: center; }

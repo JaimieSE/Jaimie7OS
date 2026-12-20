@@ -7,7 +7,7 @@ import { Icon } from '../../components/ui/icons';
 import { MenuList } from '../../components/ui/MenuList';
 import { useDesktopStore } from '../Desktop/desktopStore';
 import { useAlertStore } from '../Dialogs/alertStore';
-import { buildMenus, findShortcut } from './menus';
+import { buildMenus, appMenusOf, findShortcut, typesCharacter } from './menus';
 
 function Clock() {
   const [now, setNow] = useState(() => new Date());
@@ -30,14 +30,14 @@ export function MenuBar() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!e.altKey || e.ctrlKey || e.metaKey || useAlertStore.getState().alert) return;
-      const item = findShortcut(menus, e.code);
+      const item = findShortcut(typesCharacter(e) ? appMenusOf(active) : menus, e.code);
       if (!item) return;
       e.preventDefault();
       item.action?.();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [menus]);
+  }, [menus, active]);
 
   useEffect(() => {
     if (open === null) return;

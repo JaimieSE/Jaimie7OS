@@ -24,8 +24,14 @@ export function AlertDialog() {
         role="alertdialog"
         aria-modal="true"
         aria-label={alert.message}
+        aria-describedby={alert.detail ? 's7-alert-detail' : undefined}
         onKeyDown={(e) => {
-          if (e.key === 'Escape') press(alert.buttons.find((b) => !b.isDefault)?.action);
+          // Escape means Cancel. With no Cancel button, a one-button alert is simply dismissed;
+          // otherwise Escape does nothing, so it can never choose a destructive button.
+          if (e.key === 'Escape') {
+            const cancel = alert.buttons.find((b) => b.label === 'Cancel') ?? (alert.buttons.length === 1 ? alert.buttons[0] : undefined);
+            if (cancel) press(cancel.action);
+          }
           // Keep focus inside the alert while it is open.
           if (e.key === 'Tab') {
             const buttons = [...(ref.current?.querySelectorAll('button') ?? [])];
@@ -38,7 +44,7 @@ export function AlertDialog() {
         <div className="s7-alert__icon" aria-hidden="true">!</div>
         <div className="s7-alert__text">
           <p className="s7-alert__message">{alert.message}</p>
-          {alert.detail && <p>{alert.detail}</p>}
+          {alert.detail && <p id="s7-alert-detail">{alert.detail}</p>}
         </div>
         <div className="s7-alert__buttons">
           {alert.buttons.map((b) => (

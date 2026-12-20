@@ -7,6 +7,7 @@ import { ContextMenu } from './shell/ContextMenu/ContextMenu';
 import { Desktop } from './shell/Desktop/Desktop';
 import { useDesktopStore } from './shell/Desktop/desktopStore';
 import { AlertDialog } from './shell/Dialogs/AlertDialog';
+import { unsavedWindows } from './shell/actions';
 import { MenuBar } from './shell/MenuBar/MenuBar';
 
 export function App() {
@@ -16,6 +17,15 @@ export function App() {
   useEffect(() => {
     Promise.all([useSettingsStore.getState().load(), useFsStore.getState().load()]).finally(() => setPhase('running'));
   }, [setPhase]);
+
+  // Warn before the tab closes or reloads while a document has unsaved changes.
+  useEffect(() => {
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (unsavedWindows().length) e.preventDefault();
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, []);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;

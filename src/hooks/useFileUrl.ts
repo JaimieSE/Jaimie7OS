@@ -17,11 +17,12 @@ type Loaded = { key: string; url: string } | { key: string; error: string };
  */
 export function useFileUrl(fileId: unknown, formats: readonly FileFormat[]): FileUrlState {
   const node = useFsStore((s) => (typeof fileId === 'string' ? s.tree[fileId] : undefined));
+  const revision = useFsStore((s) => (typeof fileId === 'string' ? s.revisions[fileId] ?? 0 : 0));
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const format = node?.kind === 'file' ? node.format : undefined;
   const allowed = format !== undefined && formats.includes(format);
-  // Changes whenever the file is replaced, renamed away or rewritten.
-  const key = node && allowed ? `${node.id}:${node.modified}:${node.size}` : '';
+  // Changes only when the file's bytes change (or its format stops being allowed), not on a rename.
+  const key = node && allowed ? `${node.id}:${revision}` : '';
 
   useEffect(() => {
     if (!key || !node || !format) return;

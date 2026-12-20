@@ -20,11 +20,12 @@ Follow `CLAUDE.md` for the rules. This skill is a working checklist; `docs/` has
   - `windows/windowStore.ts`: open, close, closeAll, focus, move, resize, toggleZoom, setData, fitAll. `windows/geometry.ts`: `clampRect`.
   - `settings/settings.ts` (`validateSettings`), `settings/settingsStore.ts` (load, update, `storage` status).
   - `persistence/db.ts`: Dexie database `seven-os` (version 2): `kv` (`readValue` / `writeValue`), `nodes`, `contents`.
-  - `filesystem/`: `tree.ts` (pure plans, `validateTree`), `fsStore.ts` (`useFsStore`), `content.ts` (`detectFormat`), `hostFiles.ts` (`pickFiles`, `downloadBytes`), `path.ts` (`parsePath`, `isValidName`).
+  - `filesystem/`: `tree.ts` (pure plans, `validateTree`), `fsStore.ts` (`useFsStore`, `writeFile`, in-memory `revisions`), `content.ts` (`detectFormat`, `IMAGE_FORMATS`, `AUDIO_FORMATS`, `FORMAT_MIME`), `hostFiles.ts` (`pickFiles`, `downloadBytes`), `path.ts` (`parsePath`, `isValidName`), `resolve.ts` (Terminal paths).
   - `backup.ts`: Back Up and Restore (`parseBackup`, `restoreBackup`).
   - `sound.ts`: generated alert beep.
-- `src/shell/`: MenuBar (`menus.ts` builds menus, `findShortcut`), Desktop, Window, ContextMenu, Dialogs (`showAlert`, `attempt`), `actions.ts`, `fileDrag.ts`.
-- `src/apps/<Name>/`: component + `manifest.ts`; listed in `APPS` in `src/apps/index.ts`.
+- `src/shell/`: MenuBar (`menus.ts` builds menus, `findShortcut`, `typesCharacter`), Desktop, Window, ContextMenu, Dialogs (`showAlert`, `attempt`), `actions.ts` (`requestClose`, `unsavedWindows`), `fileDrag.ts`.
+- `src/hooks/`: `useViewport`, `useFileUrl` (blob URLs for images and sounds).
+- `src/apps/<Name>/`: component, `manifest.ts`, a pure logic module, tests and its own CSS file; listed in `APPS` in `src/apps/index.ts`. Apps: Finder, Control Panels, About, Text Editor, Calculator, Image Viewer, Terminal, Music Player.
 - `src/components/ui/`: `Button`, `Checkbox`, `Radio`, `MenuList`, `Icon`.
 - `src/themes/system7-classic/`: `theme.css`, `patterns.ts`.
 - Communication is through typed Zustand stores. No event bus.
@@ -35,17 +36,18 @@ Follow `CLAUDE.md` for the rules. This skill is a working checklist; `docs/` has
 - 1px black borders, square windows with striped active title bars, close box left, zoom box right, grow box bottom right.
 - Pixelify Sans only. Hard 1px drop shadows and dither patterns are fine; no soft gradients, blurred shadows, colour, rounded cards or SaaS styling.
 - Icons: 16x16 strings in `icons.tsx` (`#` black, `.` white, space transparent), drawn originally. No Apple assets, names or logos; the disk is "Seven HD".
-- CSS classes use the `s7-` prefix with BEM-style `__element` and `--modifier`.
+- CSS classes use the `s7-` prefix with BEM-style `__element` and `--modifier`. App styles go in the app's own CSS file imported by its component; `theme.css` is for custom properties and shared styles.
 - Copy is short and plain, in the System 7 voice. Menu items that open a dialog end with an ellipsis.
 
 ## App conventions
 
-- Manifest fields: `id` (`^[a-z][a-z0-9-]{0,39}$`, unique), `name`, `version`, `icon`, `description`, `component`, `window` (`width`, `height`, `minWidth`, `minHeight`, `resizable?`), plus optional `singleInstance`, `title(data)`, `fileTypes`, `menus(ctx)`.
+- Manifest fields: `id` (`^[a-z][a-z0-9-]{0,39}$`, unique), `name`, `version`, `icon`, `description`, `component`, `window` (`width`, `height`, `minWidth`, `minHeight`, `resizable?`), plus optional `singleInstance`, `title(data)`, `fileTypes`, `menus(ctx)`, `hasUnsavedChanges(data)`.
 - The component receives `AppContext`: `windowId`, `data`, `setData`.
 - Keep per-window state in `data` via `setData`. Values in `data` are `unknown`: check types before use.
 - Menu items only through `menus(ctx)`: `File` items are appended, `View` items replace the defaults.
-- Shortcuts are `'⌥' + uppercase letter` (Option/Alt). N, O, W, Z, X, C, V are taken, and F, R, T, Y, I, E by Finder.
-- Use `showAlert` for messages; it plays the beep and respects the sound setting.
+- Shortcuts are `'⌥' + uppercase letter` (Option/Alt); digits can't be shortcuts. Taken: N, O, W (shell), Z, X, C, V (Edit), F, R, T, Y, I, E (Finder), S (Text Editor Save). In a text field, an Option key that types a special character runs only the active app's shortcuts.
+- If closing a window can lose work, implement `hasUnsavedChanges(data)`; the close box, Close Window, Restart and Shut Down then ask.
+- Use `showAlert` for messages; it plays the beep and respects the sound setting. Escape presses only a button labelled "Cancel" (or dismisses a one-button alert), so give destructive confirmations a Cancel button.
 - No app-specific logic in `src/core/`.
 
 ## Window conventions
@@ -57,11 +59,12 @@ Follow `CLAUDE.md` for the rules. This skill is a working checklist; `docs/` has
 
 ## Filesystem interfaces
 
-- Phase 2 is the current phase. The filesystem is in IndexedDB; Finder's sample data is gone.
+- Phase 3 (apps) is implemented on this branch and is the current phase. The filesystem is in IndexedDB.
 - Add an operation as a pure `plan…` function in `tree.ts` (returns a `Change` or throws `FsError`) plus a `useFsStore` method that commits it; test both.
 - Each change is one transaction, serialized with `exclusive()`; `tree` updates only after the write succeeds. With `status: 'unavailable'` it works in memory and leaves stored data alone.
 - Items are addressed by id. Names go through `checkName` (unique per folder, ignoring case). Paths, where used, go through `parsePath`.
-- Apps open files by declaring `fileTypes`; they get `{ fileId }` in window data and read bytes with `readFile(id)`. Treat bytes as untrusted.
+- Apps open files by declaring `fileTypes`; they get `{ fileId }` in window data, check the node's detected `format` (never the extension), and read text with `readFile(id)` or images and sounds with `useFileUrl(fileId, formats)`. Save with `writeFile` or `addFile`. Treat bytes as untrusted.
+- Terminal: own tokenizer, command allowlist, paths through `resolvePath`; `rm` moves to the Trash.
 - Host files are touched only through `pickFiles` and `downloadBytes`, on a user action.
 
 ## Testing
@@ -84,7 +87,7 @@ Follow `CLAUDE.md` for the rules. This skill is a working checklist; `docs/` has
 
 - Treat IndexedDB contents, window `data`, imported files and terminal input as untrusted. Validate on load and before write; fall back to defaults.
 - Render as text. `dangerouslySetInnerHTML`, `innerHTML`, `eval`, `new Function` are lint errors; do not disable the rules.
-- Do not weaken the CSP in `public/_headers`. Keep fonts and assets same-origin (`assetsInlineLimit: 0`).
+- Do not weaken the CSP in `public/_headers` (Phase 3 added only `blob:` to `img-src` and `media-src`). Create object URLs only through `useFileUrl`. Keep fonts and assets same-origin (`assetsInlineLimit: 0`).
 - Apps are not sandboxed; review any app code as if it were core code.
 - Handle IndexedDB failure by working in memory and telling the user.
 

@@ -40,25 +40,36 @@ Acceptance criteria:
 Not done in Phase 2:
 
 - No multi-tab sync. Each tab keeps its own copy of the tree and plans changes against it, so two open tabs can overwrite or hide each other's changes until reload. A change planned against a stale tree (for example two items given the same name, or an item put into a folder the other tab deleted) can leave stored data that fails its checks on the next load, which then starts in memory.
-- No viewers or editors. Files open only through an app registered for their extension, and none is registered until Phase 3; until then Finder shows an alert and the file can be exported.
+- No viewers or editors. These arrived in Phase 3.
 - PWA and offline support are still pending (see below).
 
-## Phase 3: apps
+## Phase 3: apps (implemented on this branch, not yet released)
 
-Scope:
+Scope (all implemented):
 
-- Text editor for plain text files.
-- Calculator.
-- Image viewer for imported images.
-- Terminal with an allowlist of commands (for example `ls`, `cd`, `pwd`, `cat`, `mkdir`, `rm`, `mv`, `help`) that act only on the virtual filesystem.
-- Music player for imported audio files.
+- Text Editor for plain text (`.txt`) files: open, edit, Save (⌥S), Revert to Saved…, new documents.
+- Calculator: keypad and keyboard, a pure reducer with no `eval`.
+- Image Viewer for PNG, JPEG, GIF and WebP files, at actual size or fitted to the window.
+- Terminal with an allowlist of commands (`help`, `ls`, `cd`, `pwd`, `cat`, `mkdir`, `rm`, `mv`, `echo`, `clear`) that act only on the virtual filesystem.
+- Music Player for MP3, WAV, Ogg and FLAC files.
+- Supporting changes: `writeFile` and in-memory file revisions, audio format detection, `useFileUrl`, the unsaved-changes contract (`hasUnsavedChanges`, `requestClose`, warnings on Restart and Shut Down), typed paths (`resolve.ts`), Escape pressing only Cancel in alerts, and Option shortcuts that leave special characters alone in text fields.
 
-Acceptance criteria:
+Acceptance criteria (met):
 
 - Each app is a manifest plus component, registered in `src/apps/index.ts`, with unit, component and end-to-end tests.
-- Text editor opens, edits and saves `.txt` files, warns on closing with unsaved changes, and renders content as text.
-- Terminal parses input itself; unknown commands are refused; there is no `eval`, no shell, no network access and no access to host files. Paths go through the filesystem service's validation.
-- Image viewer and music player load only files from the virtual filesystem, through object URLs that are revoked when closed. The CSP is updated only as far as needed (for example `blob:` for `img-src` or `media-src`) and the change is reviewed.
+- Text Editor opens, edits and saves `.txt` files, warns on closing with unsaved changes, and renders content as text in a `<textarea>`.
+- Terminal parses input itself; unknown commands are refused; there is no `eval`, no shell, no network access and no access to host files. Paths are resolved by `resolve.ts`, with every name checked by `isValidName`, and changes go through the filesystem store's plans. `rm` moves to the Trash.
+- Image Viewer and Music Player load only files from the virtual filesystem whose detected format they support, through object URLs that are revoked when the window closes or the file changes. The CSP adds only `blob:` to `img-src` and a new `media-src 'self' blob:`; the change has been reviewed (see [SECURITY.md](../SECURITY.md)).
+
+Not done in Phase 3:
+
+- No Save As and no choice of folder. New Text Editor documents are saved to Documents (or Seven HD if Documents is gone) as "untitled.txt", "untitled 2.txt" and so on; rename or move them in Finder.
+- The same file can be open in two Text Editor windows; each saves its own text and the last save wins.
+- Terminal has no pipes, globbing, redirection, variables or command chaining, by design, and no tab completion. Its output and history last only while its window is open.
+- Music Player plays one file per window; there is no playlist.
+- Image Viewer has no zoom beyond Actual Size and Fit in Window.
+- The multi-tab caveat from Phase 2 still applies: two tabs can overwrite each other's files.
+- PWA and offline support are still pending (see below).
 
 ## Phase 4: advanced desktop
 

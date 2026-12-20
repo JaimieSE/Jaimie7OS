@@ -16,20 +16,24 @@ SEVEN OS is a Macintosh System 7-inspired, local-first desktop that runs in the 
 - Theme is `data-theme` on `<html>` plus CSS custom properties. Only `system7-classic` exists.
 - Keep pure logic in plain functions so it is unit-testable.
 - Stay inside the current roadmap phase. Show planned features as disabled menu items rather than half-building them.
+- Each app imports its own CSS file (`src/apps/<Name>/<name>.css`); `theme.css` is for custom properties and shared styles.
+- An app that can lose work implements `hasUnsavedChanges(data)` in its manifest; closing goes through `requestClose` in `src/shell/actions.ts`.
 
-## Filesystem
+## Filesystem and apps
 
-- Phase 2 (the virtual filesystem) is the current phase; Finder's sample data is gone.
+- Phase 3 (apps: Text Editor, Calculator, Image Viewer, Terminal, Music Player) is implemented on this branch and is the current phase; Phase 4 is next.
 - `core/filesystem/tree.ts` holds pure `plan…` functions that return a `Change` or throw an `FsError` (a message for the user). `fsStore.ts` writes each change in one transaction, serialized with `exclusive()`, and updates `tree` only after the write succeeds. Never set `tree` directly.
 - Items are addressed by id (`ROOT`, `TRASH`, or a UUID). Names go through `checkName`; they are unique per folder, ignoring case.
-- File bytes are untrusted: format is detected from content, imports are limited to 5 MB, downloads are `application/octet-stream`. Apps open files through manifest `fileTypes` and read `{ fileId }` with `readFile`.
+- File bytes are untrusted: format is detected from content, imports are limited to 5 MB, downloads are `application/octet-stream`. Apps open files through manifest `fileTypes`, get `{ fileId }`, check the node's detected `format`, then read text with `readFile` or load images and sounds with `useFileUrl` (blob URLs, revoked for you). Save with `writeFile` / `addFile`.
+- Terminal paths go through `resolve.ts`; Terminal input is parsed by its own tokenizer against an allowlist, and `rm` only moves to the Trash.
 
 ## Design rules
 
 - Look like System 7: one-bit black and white, 1px borders, pixel icons, square-cornered windows with striped title bars, rounded screen corners. No soft gradients, blurred shadows, colour, rounded cards or modern SaaS styling (hard 1px drop shadows and dither patterns are fine).
 - No Apple fonts, icons, artwork, logos or names. The disk is "Seven HD". Icons are original 16x16 pixel art in `src/components/ui/icons.tsx`. Font is Pixelify Sans via @fontsource.
 - Copy is short, plain and in the System 7 voice ("This folder can't be found.").
-- Keyboard shortcuts are Option (Alt) + letter, never Ctrl/Cmd.
+- Keyboard shortcuts are Option (Alt) + letter, never Ctrl/Cmd; digits can't be shortcuts. Taken: N, O, W (shell), Z, X, C, V (Edit), F, R, T, Y, I, E (Finder), S (Text Editor).
+- In alerts, Escape presses only a button labelled "Cancel" (or dismisses a one-button alert). Give every destructive confirmation a Cancel button.
 - Use native elements and accessible names; everything must work from the keyboard.
 
 ## Testing requirements
@@ -43,10 +47,10 @@ SEVEN OS is a Macintosh System 7-inspired, local-first desktop that runs in the 
 ## Security and privacy expectations
 
 - No analytics, telemetry, accounts, backend, third-party requests or CDNs.
-- Treat everything read from IndexedDB, window `data`, and (later) imported files and terminal input as untrusted. Validate on load and before write; fall back to defaults.
+- Treat everything read from IndexedDB, window `data`, imported files and Terminal input as untrusted. Validate on load and before write; fall back to defaults.
 - Render content as text. Never use `dangerouslySetInnerHTML`, `innerHTML`, `eval` or `new Function` (lint enforces this).
-- Validate every virtual path with `parsePath` and every name with `checkName` / `isValidName`. Stored filesystem records and backups go through `validateTree`.
-- Do not weaken the CSP in `public/_headers`. Any change needs a stated reason and review.
+- Validate every virtual path with `parsePath` (or `resolvePath` for typed relative paths) and every name with `checkName` / `isValidName`. Stored filesystem records and backups go through `validateTree`.
+- Do not weaken the CSP in `public/_headers`. Any change needs a stated reason and review (Phase 3 added only `blob:` for `img-src` and `media-src`).
 - Handle storage failure: keep working in memory and tell the user.
 - Do not claim encryption or features that do not exist.
 - Never commit secrets, personal data or local paths.

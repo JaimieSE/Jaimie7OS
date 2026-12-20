@@ -16,6 +16,8 @@ npm run build      # tsc -b && vite build
 
 Run typecheck, lint, test, e2e and build before every commit. If Playwright has no browser installed, run `npx playwright install chromium`.
 
+To run several e2e runs at once from one checkout, give each its own port and build folder, for example `E2E_PORT=4174 E2E_OUT_DIR=dist-e2e-2 npm run e2e`. `E2E_PORT` defaults to 4173; without `E2E_OUT_DIR` the build goes to `dist/`.
+
 ## Add an app
 
 1. Create a folder, for example `src/apps/NotePad/`.
@@ -53,6 +55,7 @@ Run typecheck, lint, test, e2e and build before every commit. If Playwright has 
      // title: (data) => (typeof data.name === 'string' ? data.name : 'Note Pad'),
      // fileTypes: ['txt'],
      // menus: (ctx) => ({ File: [...], View: [...] }),
+     // hasUnsavedChanges: (data) => data.dirty === true,
    };
    ```
 
@@ -67,17 +70,21 @@ Run typecheck, lint, test, e2e and build before every commit. If Playwright has 
 
    It then appears in the SEVEN menu (every app except About is listed there) and can be opened with `useWindowStore.getState().open('note-pad')`.
 
-5. Add styles to `src/themes/system7-classic/theme.css` using the existing custom properties and an `s7-` class prefix.
+5. Put the app's styles in its own CSS file, for example `src/apps/NotePad/notePad.css`, imported by the component (`import './notePad.css';`). Use the theme's custom properties and an `s7-` class prefix (`s7-notepad__text`). `theme.css` is for shared styles (it still holds the older Finder, Control Panels and About styles); don't add new app styles there.
 6. Add tests (see below).
 
 To put an app on the desktop, add an entry to `DESKTOP_ITEMS` in `src/shell/Desktop/desktopItems.ts`.
 
 ## Open files in an app
 
-1. List the lowercase extensions the app opens in its manifest, for example `fileTypes: ['txt']`. When the user opens a file in Finder, `registry.forFile(name)` picks the first registered app whose `fileTypes` contains the file's extension. If none does, Finder shows an alert.
-2. The app's window opens with `{ fileId }` in its `data`. Check it is a string before use.
-3. Read the bytes with `useFsStore.getState().readFile(id)`. It throws an `FsError` if the file is gone or its bytes are missing or damaged; wrap calls in `attempt()` from `src/shell/Dialogs/alertStore.ts` or show the message yourself.
-4. Treat the bytes as untrusted, whatever the extension says. The node's `format` (detected from content) is a hint; decode strictly (for example `new TextDecoder('utf-8', { fatal: true })`), check sizes before decoding images, and render the result as text.
+1. List the lowercase extensions the app opens in its manifest, for example `fileTypes: ['txt']`. When the user opens a file in Finder, `registry.forFile(name)` picks the first registered app whose `fileTypes` contains the file's extension. If none does, Finder shows an alert. Text Editor, Image Viewer and Music Player already claim `txt`, `png`, `jpg`, `jpeg`, `gif`, `webp`, `mp3`, `wav`, `ogg` and `flac`.
+2. The app's window opens with `{ fileId }` in its `data`. Check it before use (Image Viewer's `readFileId` accepts only a UUID).
+3. Check the node's `format`, detected from content. The extension proves nothing: a `.png` may hold text. Show a short message if the format isn't one the app opens (see `fileProblem` in `src/apps/ImageViewer/viewerState.ts`).
+4. Read the contents:
+   - Text: `useFsStore.getState().readFile(id)`, then decode strictly with `new TextDecoder('utf-8', { fatal: true })` and render as text (see `readText` in `src/apps/TextEditor/textEditor.ts`). `readFile` throws an `FsError` if the file is gone or its bytes are missing or damaged; show its message or wrap the call in `attempt()`.
+   - Images and sounds: `useFileUrl(fileId, IMAGE_FORMATS)` or `useFileUrl(fileId, AUDIO_FORMATS)` from `src/hooks/useFileUrl.ts`. It gives a `blob:` URL with the MIME type of the detected format, reloads when the file is rewritten (not on a rename) and revokes the URL on change and unmount. Don't call `URL.createObjectURL` yourself.
+5. Follow the file's name in the window title (`useFsStore` selector on the node), so renames show at once.
+6. To save, use `useFsStore.getState().writeFile(id, bytes)` for an existing file or `addFile(folderId, name, bytes)` for a new one, through `attempt()`. Both re-detect the format; `writeFile` refuses files in the Trash and anything over 5 MB.
 
 ```ts
 const fileId = typeof data.fileId === 'string' ? data.fileId : null;
@@ -90,7 +97,9 @@ if (node?.kind === 'file' && node.format === 'text') {
 }
 ```
 
-No app registers `fileTypes` yet; the Phase 3 apps will be the first.
+## Unsaved changes
+
+If closing a window can lose work, add `hasUnsavedChanges(data)` to the manifest and keep the flag in window data (Text Editor uses `dirty`). The close box and File > Close Window then go through `requestClose`, which asks first, Restart… and Shut Down warn, and the browser asks before the tab closes or reloads. Don't close such windows with `useWindowStore.getState().close` from your own code unless the user has already chosen to.
 
 ## Add menu items
 
@@ -110,9 +119,20 @@ menus: ({ data, setData }) => ({
 
 A `MenuItem` is `'separator'` or `{ label, shortcut?, disabled?, checked?, action? }`.
 
-Shortcuts are Option (Alt) plus a letter, written as `'⌥'` followed by the uppercase letter, for example `shortcut: '⌥S'`. Do not use Ctrl or Cmd shortcuts; browsers reserve many of them. Check that the letter is not already used: N, O, W, Z, X, C and V are taken by the standard menus, and F, R, T, Y, I and E by Finder's File menu (New Folder ⌥F, Rename ⌥R, Move to Trash ⌥T, Put Away ⌥Y, Import… ⌥I, Export… ⌥E). Open Item has no shortcut; Return opens the selected item. Only enabled items respond to their shortcut.
+Shortcuts are Option (Alt) plus a letter, written as `'⌥'` followed by the uppercase letter, for example `shortcut: '⌥S'`. Do not use Ctrl or Cmd shortcuts; browsers reserve many of them. Only letters work: the shell matches the physical keys A to Z, so digits and other keys can't be shortcuts. Check that the letter is not already used:
+
+- Shell File menu: New Finder Window ⌥N, Open ⌥O, Close Window ⌥W.
+- Edit menu (disabled until Phase 4): Undo ⌥Z, Cut ⌥X, Copy ⌥C, Paste ⌥V.
+- Finder: New Folder ⌥F, Rename ⌥R, Move to Trash ⌥T, Put Away ⌥Y, Import… ⌥I, Export… ⌥E.
+- Text Editor: Save ⌥S.
+
+Open Item has no shortcut; Return opens the selected item. Only enabled items respond to their shortcut. While focus is in a text field and Option types a special character (as on a Mac), only the active app's own shortcuts run, so an app's shortcuts take that letter away from typing in its own fields.
 
 System menus themselves are built in `src/shell/MenuBar/menus.ts`. Features that are planned but not built are shown as disabled items.
+
+## Alerts
+
+Use `showAlert({ message, detail, buttons })` from `src/shell/Dialogs/alertStore.ts`. Keep the message short; put consequences in `detail`, which is read out as the alert's description. Escape presses the button labelled exactly "Cancel"; a one-button alert is dismissed; otherwise Escape does nothing. So give every alert that confirms something destructive a "Cancel" button, and make Cancel the default (`isDefault: true`) when the other choice loses work.
 
 ## Add UI components
 
@@ -120,7 +140,7 @@ System menus themselves are built in `src/shell/MenuBar/menus.ts`. Features that
 - Use native elements (`button`, `input`, `label`, `fieldset`) so keyboard use and screen readers work. Add `aria-label` where there is no visible text.
 - Render user and stored content as text. `dangerouslySetInnerHTML`, `innerHTML`, `eval` and `new Function` are banned by ESLint.
 - New icons go in the `ICONS` table in `src/components/ui/icons.tsx` as 16 rows of 16 characters: `#` black, `.` white, space transparent. Draw them yourself; do not copy Apple artwork.
-- Style with the theme's custom properties, not hard-coded colours.
+- Style with the theme's custom properties, not hard-coded colours. Shared component styles go in `theme.css`; app-only styles go in the app's own CSS file.
 
 ## Extend OS services
 
@@ -153,7 +173,7 @@ Only `system7-classic` exists. To add another (for example the Phase 6 themes):
 ## Tests
 
 - Unit and component tests sit next to the code as `*.test.ts` or `*.test.tsx` under `src/`. They run in jsdom with `fake-indexeddb` available; the setup file is `src/test-setup.ts`.
-- Test pure functions directly (`geometry`, `path`, `settings`, the filesystem `plan…` functions, `validateTree`, `detectFormat`, `parseBackup`) and stores through their actions (`windowStore`, `settingsStore`, `useFsStore`, `registry`).
+- Test pure functions directly (`geometry`, `path`, `resolve`, `settings`, the filesystem `plan…` functions, `validateTree`, `detectFormat`, `parseBackup`, and app modules such as `calculator.ts`, `commands.ts` and `textEditor.ts`) and stores through their actions (`windowStore`, `settingsStore`, `useFsStore`, `registry`).
 - Component tests use React Testing Library. Query by role and accessible name rather than class names.
 - End-to-end tests go in `tests/e2e/` and run against a production build served by `vite preview` with the production Content-Security-Policy, at 1280x800.
 - Every new app needs at least: a manifest registration test, a component test for its main interaction, and an end-to-end test that opens it from the menu bar or desktop.

@@ -28,10 +28,11 @@ const textViewer: AppManifest = {
   name: 'Test Text Viewer',
   version: '0.0.0',
   icon: 'document',
-  description: 'Opens .txt files in tests.',
+  description: 'Opens .seventest files in tests.',
   component: () => <p>viewer</p>,
   window: { width: 200, height: 100, minWidth: 100, minHeight: 50 },
-  fileTypes: ['txt'],
+  // An extension no real app claims, so forFile picks this app.
+  fileTypes: ['seventest'],
 };
 registry.register(textViewer);
 
@@ -275,11 +276,12 @@ describe('opening files', () => {
   it('opens a file in the app registered for its extension', async () => {
     const user = userEvent.setup();
     const docs = node('Documents').id;
+    await fs().addFile(docs, 'sample.seventest', new TextEncoder().encode('test'));
     openFinder(docs);
     render(<Shell />);
-    await user.dblClick(within(region('Documents')).getByRole('button', { name: 'Welcome.txt' }));
+    await user.dblClick(within(region('Documents')).getByRole('button', { name: 'sample.seventest' }));
     expect(windows().map((w) => w.appId)).toEqual(['finder', textViewer.id]);
-    expect(windows()[1]!.data).toEqual({ fileId: node('Welcome.txt', docs).id });
+    expect(windows()[1]!.data).toEqual({ fileId: node('sample.seventest', docs).id });
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 
