@@ -4,14 +4,19 @@ SEVEN OS is local-first. It runs entirely in your browser and has no server of i
 
 ## What is stored
 
-SEVEN OS stores data in your browser's IndexedDB, in a database named `seven-os`. In version 0.1.0 that is only your settings:
+SEVEN OS stores data in your browser's IndexedDB, in a database named `seven-os`:
 
-- desktop pattern
-- menu blinking
-- whether alert sounds are on
-- positions of desktop icons
+- Settings (table `kv`): desktop pattern, menu blinking, whether alert sounds are on, positions of desktop icons.
+- Files and folders (table `nodes`): each item's name, kind, size, detected format, the folder it is in, creation and modification dates, and for items in the Trash the folder they came from.
+- File contents (table `contents`): the bytes of every file you import, including files in the Trash until you empty it.
 
-The Finder files in this version are built-in samples and are not stored. From Phase 2, files you create or import will also be stored in this database.
+A fresh disk starts with a System Folder, a Documents folder and a welcome note.
+
+## Import, export and backup
+
+SEVEN OS reads files from your computer only when you choose File > Import… or Special > Restore… and pick a file. It saves files to your computer only when you choose File > Export… or Special > Back Up…. Nothing is uploaded.
+
+A backup is a plain JSON file containing everything: every file's name and contents, every folder, the Trash and your settings. It is not encrypted. Keep backups private, as you would the files in them.
 
 ## What is not collected
 
@@ -27,9 +32,10 @@ The host that serves the site (for example Cloudflare Pages) may keep standard r
 - Data stays until you or your browser removes it.
 - Clearing site data, cookies or browsing history for the site deletes it.
 - Browsers may evict IndexedDB data when the device is low on storage, and private or incognito windows discard it when closed.
-- If the browser blocks storage, settings are kept only until you close the tab, and Control Panels says so.
+- If the browser blocks storage, settings and files are kept only until you close the tab. Control Panels and Finder say so.
+- Moving an item to the Trash keeps it. Special > Empty Trash… deletes it from the database.
 
-Do not rely on SEVEN OS as the only copy of anything important. Export and backup are planned for Phase 2.
+Do not rely on SEVEN OS as the only copy of anything important. Use Special > Back Up… to keep a copy on your computer.
 
 ## Shared browsers
 
@@ -37,7 +43,7 @@ Data is tied to the browser profile, not to a person. Anyone who uses the same b
 
 ## Encryption
 
-SEVEN OS does not encrypt its stored data. It is protected only by your browser's and operating system's normal protections for site data.
+SEVEN OS does not encrypt its stored data or its backup files. It is protected only by your browser's and operating system's normal protections for site data.
 
 ## Changes
 

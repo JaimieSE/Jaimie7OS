@@ -11,9 +11,7 @@ export const test = base.extend<{ guard: { errors: string[]; requests: string[] 
     async ({ page }, use) => {
       const errors: string[] = [];
       const requests: string[] = [];
-      page.on('console', (m) => m.type() === 'error' && errors.push(`console: ${m.text()}`));
-      page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
-      page.on('request', (r) => requests.push(r.url()));
+      watchPage(page, errors, requests);
       await use({ errors, requests });
       expect(errors, 'console and page errors').toEqual([]);
       const external = requests.filter((u) => !u.startsWith(`${ORIGIN}/`) && !u.startsWith('data:'));
@@ -23,6 +21,13 @@ export const test = base.extend<{ guard: { errors: string[]; requests: string[] 
   ],
 });
 export { expect };
+
+/** Records a page's console errors, page errors and requests. Pass `guard`'s arrays to check another page (say, in a second browser context) the same way. */
+export function watchPage(page: Page, errors: string[], requests: string[]) {
+  page.on('console', (m) => m.type() === 'error' && errors.push(`console: ${m.text()}`));
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+  page.on('request', (r) => requests.push(r.url()));
+}
 
 /** Loads the desktop and waits for the start-up splash to finish. */
 export async function boot(page: Page) {

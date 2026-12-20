@@ -8,7 +8,7 @@ import { exportItem, importInto, newFolder, openItem } from './finderActions';
 export const finderManifest: AppManifest = {
   id: 'finder',
   name: 'Finder',
-  version: '0.2.0',
+  version: '0.1.0',
   icon: 'folder',
   description: 'Browse, organise, import and export your files.',
   component: Finder,

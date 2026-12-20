@@ -85,8 +85,8 @@ export const restoreFromBackup = () =>
           isDefault: true,
           action: () =>
             void attempt(async () => {
-              useWindowStore.getState().closeAll();
               await restoreBackup(backup);
+              useWindowStore.getState().closeAll();
               showAlert({ message: 'The backup was restored.', buttons: [{ label: 'OK', isDefault: true }] });
             }),
         },

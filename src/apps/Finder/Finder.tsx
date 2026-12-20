@@ -44,6 +44,8 @@ function RenameField({ node, onDone }: { node: FsNode; onDone: () => void }) {
       autoFocus
       onKeyDown={(e) => {
         e.stopPropagation();
+        // preventDefault stops the same key press from also clicking an alert's default button.
+        if (e.key === 'Enter' || e.key === 'Escape') e.preventDefault();
         if (e.key === 'Enter') finish(true);
         if (e.key === 'Escape') finish(false);
       }}
@@ -77,7 +79,11 @@ export function Finder({ data, setData }: AppContext) {
     onClick: () => select(n.id),
     onFocus: () => select(n.id),
     onDoubleClick: () => openItem(n, view),
-    onKeyDown: (e: React.KeyboardEvent) => e.key === 'Enter' && renaming !== n.id && openItem(n, view),
+    onKeyDown: (e: React.KeyboardEvent) => {
+      if (e.key !== 'Enter' || renaming === n.id) return;
+      e.preventDefault();
+      openItem(n, view);
+    },
   });
   const name = (n: FsNode) =>
     renaming === n.id ? <RenameField node={n} onDone={() => setData({ renaming: null })} /> : <span className="s7-finder__name">{n.name}</span>;

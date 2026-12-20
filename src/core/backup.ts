@@ -17,8 +17,13 @@ function toBase64(bytes: Uint8Array): string {
 }
 
 function fromBase64(text: string): Uint8Array<ArrayBuffer> {
-  if (!/^[A-Za-z0-9+/]*={0,2}$/.test(text)) throw new FsError('The backup has damaged file contents.');
-  const raw = atob(text);
+  if (!/^[A-Za-z0-9+/]*={0,2}$/.test(text) || text.length % 4 !== 0) throw new FsError('The backup has damaged file contents.');
+  let raw: string;
+  try {
+    raw = atob(text);
+  } catch {
+    throw new FsError('The backup has damaged file contents.');
+  }
   const bytes = new Uint8Array(raw.length);
   for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
   return bytes;

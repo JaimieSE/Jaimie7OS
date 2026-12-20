@@ -32,3 +32,28 @@ describe('app registry', () => {
     expect(() => createRegistry().register(app({ window: { width: 50, height: 150, minWidth: 100, minHeight: 80 } }))).toThrow(/below minimum/);
   });
 });
+
+describe('forFile', () => {
+  const r = createRegistry();
+  r.register(app({ id: 'text', fileTypes: ['txt', 'md'] }));
+  r.register(app({ id: 'viewer', fileTypes: ['png', 'jpg'] }));
+  r.register(app({ id: 'plain' }));
+
+  it.each([
+    ['notes.txt', 'text'],
+    ['README.MD', 'text'],
+    ['Photo.PnG', 'viewer'],
+    ['archive.tar.jpg', 'viewer'],
+    ['a.b.txt', 'text'],
+  ])('finds the app for %j', (name, id) => {
+    expect(r.forFile(name)?.id).toBe(id);
+  });
+
+  it.each(['', 'README', '.txt', '.hidden', 'notes.', 'notes.exe', 'notes.txt.', 'txt', '..', '.'])('returns undefined for %j', (name) => {
+    expect(r.forFile(name)).toBeUndefined();
+  });
+
+  it('returns undefined on an empty registry', () => {
+    expect(createRegistry().forFile('a.txt')).toBeUndefined();
+  });
+});

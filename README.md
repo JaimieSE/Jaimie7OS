@@ -2,7 +2,7 @@
 
 SEVEN OS is a desktop environment that runs in a web browser, inspired by the look and feel of Macintosh System 7. It is local-first: everything it stores stays in your browser, and it makes no network calls of its own.
 
-Version 0.1.0 is Phase 1, the desktop foundation.
+The version in `package.json` is still 0.1.0. Phase 1, the desktop foundation, is done. Phase 2, the virtual filesystem, is implemented on this branch but not yet released.
 
 ## Features
 
@@ -11,12 +11,20 @@ Phase 1 includes:
 - A black-and-white System 7-style desktop with a menu bar, clock, desktop icons and a Trash.
 - Draggable, resizable windows with close and zoom boxes, stacking order and focus.
 - Desktop icons that snap to a grid and remember their positions. Special > Clean Up Desktop resets them.
-- Finder, browsing a read-only set of sample folders and files in icon or list view.
 - Control Panels for the desktop pattern, menu blinking and alert sound.
 - About SEVEN OS.
 - Restart and Shut Down, alert dialogs and a desktop context menu.
 - Keyboard shortcuts using Option (Alt) plus a letter, for example Option+W to close a window.
 - Settings saved in IndexedDB. If the browser blocks storage, SEVEN OS keeps working and says so in Control Panels.
+
+Phase 2 adds:
+
+- A virtual filesystem stored in IndexedDB. A fresh disk holds Seven HD with a System Folder, a Documents folder and a welcome note.
+- Finder file operations: New Folder, rename in place, drag items onto folders to move them, icon and list views.
+- A Trash: Move to Trash, Put Away, and Special > Empty Trash… with confirmation. Items can also be dragged onto the Seven HD and Trash desktop icons.
+- File > Import… copies files (up to 5 MB each) from your computer, and File > Export… saves a file back to it.
+- Special > Back Up… saves every file, folder and setting as one JSON file; Special > Restore… replaces everything with a backup after checking it.
+- Files open in the app registered for their extension. No app registers one yet; viewers and editors arrive in Phase 3.
 
 There are no accounts, analytics, telemetry or backend.
 
@@ -54,8 +62,8 @@ Before running `npm run e2e` for the first time you may need to install a browse
 
 ## Roadmap
 
-1. Desktop foundation (this release).
-2. Virtual filesystem in IndexedDB, Finder file operations, Trash, import, export and backup.
+1. Desktop foundation (v0.1.0, done).
+2. Virtual filesystem in IndexedDB, Finder file operations, Trash, import, export and backup (implemented on this branch).
 3. Apps: text editor, calculator, image viewer, a terminal limited to the virtual filesystem, music player.
 4. Advanced desktop: shortcuts, window snapping, multiple desktops, search, notifications, clipboard.
 5. Creative apps: paint, code editor, photo editor.

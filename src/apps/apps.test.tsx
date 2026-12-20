@@ -2,7 +2,9 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { registry } from '../core/applications/registry';
 import type { AppManifest } from '../core/applications/types';
-import { readValue } from '../core/persistence/db';
+import { useFsStore } from '../core/filesystem/fsStore';
+import { children, ROOT, TRASH } from '../core/filesystem/tree';
+import { db, readValue } from '../core/persistence/db';
 import { DEFAULT_SETTINGS } from '../core/settings/settings';
 import { useSettingsStore } from '../core/settings/settingsStore';
 import { useWindowStore } from '../core/windows/windowStore';
@@ -43,7 +45,13 @@ function Shell() {
 const windows = () => useWindowStore.getState().windows;
 const appIds = () => windows().map((w) => w.appId);
 
-beforeEach(() => {
+/** The id of the item named `name` in a folder. */
+const idOf = (name: string, parentId = ROOT) => children(useFsStore.getState().tree, parentId).find((n) => n.name === name)!.id;
+
+beforeEach(async () => {
+  await Promise.all([db.kv.clear(), db.nodes.clear(), db.contents.clear()]);
+  useFsStore.setState({ tree: {}, status: 'loading' });
+  await useFsStore.getState().load();
   useWindowStore.setState({ windows: [], nextZ: 1, nextId: 1 });
   useDesktopStore.setState({ selectedIcon: null, contextMenu: null, phase: 'running' });
   useAlertStore.setState({ alert: null });
@@ -68,7 +76,7 @@ describe('app registry', () => {
 
   it('focuses the existing window of a single-instance app instead of opening another', () => {
     const first = useWindowStore.getState().open('about');
-    useWindowStore.getState().open('finder', { path: '/' });
+    useWindowStore.getState().open('finder', { folderId: ROOT });
     expect(useWindowStore.getState().open('about')).toBe(first);
     expect(appIds()).toEqual(['about', 'finder']);
   });
@@ -77,10 +85,10 @@ describe('app registry', () => {
 describe('Finder', () => {
   it('lists the folder by icon, then by name from the View menu', async () => {
     const user = userEvent.setup();
-    useWindowStore.getState().open('finder', { path: '/' });
+    useWindowStore.getState().open('finder', { folderId: ROOT });
     render(<Shell />);
     const win = screen.getByRole('region', { name: 'Seven HD' });
-    expect(within(win).getByText('4 items')).toBeInTheDocument();
+    expect(within(win).getByText('2 items')).toBeInTheDocument();
     expect(within(win).queryByRole('table')).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('menuitem', { name: 'View' }));
@@ -104,45 +112,50 @@ describe('Finder', () => {
 
   it('opens a folder in a new window on double-click', async () => {
     const user = userEvent.setup();
-    useWindowStore.getState().open('finder', { path: '/' });
+    useWindowStore.getState().open('finder', { folderId: ROOT });
     render(<Shell />);
     const win = screen.getByRole('region', { name: 'Seven HD' });
     await user.dblClick(within(win).getByRole('button', { name: 'Documents' }));
 
     expect(windows()).toHaveLength(2);
-    expect(windows()[1]!.data).toMatchObject({ path: '/Documents' });
+    expect(windows()[1]!.data).toMatchObject({ folderId: idOf('Documents'), title: 'Documents' });
     const docs = screen.getByRole('region', { name: 'Documents' });
     expect(docs).toHaveClass('s7-window--active');
-    expect(within(docs).getByText('3 items')).toBeInTheDocument();
+    expect(within(docs).getByText('1 item')).toBeInTheDocument();
+    expect(within(docs).getByRole('button', { name: 'Welcome.txt' })).toBeInTheDocument();
   });
 
   it('opens a folder from list view with Enter, keeping list view', async () => {
     const user = userEvent.setup();
-    useWindowStore.getState().open('finder', { path: '/', view: 'list' });
+    useWindowStore.getState().open('finder', { folderId: ROOT, view: 'list' });
     render(<Shell />);
     within(screen.getByRole('region', { name: 'Seven HD' })).getByText('System Folder').closest('tr')!.focus();
     await user.keyboard('{Enter}');
-    expect(windows()[1]!.data).toEqual({ path: '/System Folder', view: 'list' });
+    expect(windows()[1]!.data).toMatchObject({ folderId: idOf('System Folder'), view: 'list' });
+    expect(screen.getByRole('region', { name: 'System Folder' })).toHaveTextContent('This folder is empty.');
   });
 
-  it('shows an alert when opening a document', async () => {
+  it('shows an alert when no app can open a document', async () => {
     const user = userEvent.setup();
-    useWindowStore.getState().open('finder', { path: '/Documents' });
+    useWindowStore.getState().open('finder', { folderId: idOf('Documents') });
     render(<Shell />);
-    await user.dblClick(screen.getByRole('button', { name: 'Welcome' }));
+    await user.dblClick(screen.getByRole('button', { name: 'Welcome.txt' }));
 
-    const alert = screen.getByRole('alertdialog', { name: '"Welcome" can\'t be opened yet.' });
+    const alert = screen.getByRole('alertdialog', { name: 'There\'s no application that can open "Welcome.txt".' });
     await user.click(within(alert).getByRole('button', { name: 'OK' }));
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(windows()).toHaveLength(1);
   });
 
   it('shows empty and missing folders', () => {
-    useWindowStore.getState().open('finder', { path: '/Pictures' });
-    useWindowStore.getState().open('finder', { path: '/Nowhere' });
+    useWindowStore.getState().open('finder', { folderId: idOf('System Folder') });
+    useWindowStore.getState().open('finder', { folderId: TRASH });
+    useWindowStore.getState().open('finder', { folderId: 'nowhere' });
     render(<Shell />);
-    expect(screen.getByRole('region', { name: 'Pictures' })).toHaveTextContent('This folder is empty.');
-    expect(screen.getByRole('region', { name: 'Nowhere' })).toHaveTextContent("This folder can't be found.");
+    expect(screen.getByRole('region', { name: 'System Folder' })).toHaveTextContent('This folder is empty.');
+    expect(screen.getByRole('region', { name: 'Trash' })).toHaveTextContent('The Trash is empty.');
+    // A missing folder falls back to the disk's title.
+    expect(screen.getByRole('region', { name: 'Seven HD' })).toHaveTextContent("This folder can't be found.");
   });
 });
 
@@ -202,7 +215,7 @@ describe('Control Panels', () => {
 
 describe('About', () => {
   it('shows the version and the open window count', () => {
-    useWindowStore.getState().open('finder', { path: '/' });
+    useWindowStore.getState().open('finder', { folderId: ROOT });
     useWindowStore.getState().open('about');
     render(<Shell />);
     const win = screen.getByRole('region', { name: 'About SEVEN OS' });

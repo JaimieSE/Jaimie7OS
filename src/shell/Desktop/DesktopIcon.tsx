@@ -55,7 +55,11 @@ export function DesktopIcon({ item, x, y, selected, onSelect, onOpen, onDrop, on
       onPointerDown={onPointerDown}
       onDoubleClick={onOpen}
       onFocus={onSelect}
-      onKeyDown={(e) => e.key === 'Enter' && onOpen()}
+      onKeyDown={(e) => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        onOpen();
+      }}
       onContextMenu={(e) => {
         e.preventDefault();
         e.stopPropagation();

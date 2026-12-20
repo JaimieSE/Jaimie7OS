@@ -19,10 +19,11 @@ Follow `CLAUDE.md` for the rules. This skill is a working checklist; `docs/` has
   - `applications/registry.ts`, `types.ts`: build-time registry of `AppManifest`s.
   - `windows/windowStore.ts`: open, close, closeAll, focus, move, resize, toggleZoom, setData, fitAll. `windows/geometry.ts`: `clampRect`.
   - `settings/settings.ts` (`validateSettings`), `settings/settingsStore.ts` (load, update, `storage` status).
-  - `persistence/db.ts`: Dexie database `seven-os`, table `kv`, `readValue` / `writeValue`.
-  - `filesystem/path.ts`: `parsePath`, `isValidName`, `joinPath`.
+  - `persistence/db.ts`: Dexie database `seven-os` (version 2): `kv` (`readValue` / `writeValue`), `nodes`, `contents`.
+  - `filesystem/`: `tree.ts` (pure plans, `validateTree`), `fsStore.ts` (`useFsStore`), `content.ts` (`detectFormat`), `hostFiles.ts` (`pickFiles`, `downloadBytes`), `path.ts` (`parsePath`, `isValidName`).
+  - `backup.ts`: Back Up and Restore (`parseBackup`, `restoreBackup`).
   - `sound.ts`: generated alert beep.
-- `src/shell/`: MenuBar (`menus.ts` builds menus, `findShortcut`), Desktop, Window, ContextMenu, Dialogs (`showAlert`), `actions.ts`.
+- `src/shell/`: MenuBar (`menus.ts` builds menus, `findShortcut`), Desktop, Window, ContextMenu, Dialogs (`showAlert`, `attempt`), `actions.ts`, `fileDrag.ts`.
 - `src/apps/<Name>/`: component + `manifest.ts`; listed in `APPS` in `src/apps/index.ts`.
 - `src/components/ui/`: `Button`, `Checkbox`, `Radio`, `MenuList`, `Icon`.
 - `src/themes/system7-classic/`: `theme.css`, `patterns.ts`.
@@ -43,7 +44,7 @@ Follow `CLAUDE.md` for the rules. This skill is a working checklist; `docs/` has
 - The component receives `AppContext`: `windowId`, `data`, `setData`.
 - Keep per-window state in `data` via `setData`. Values in `data` are `unknown`: check types before use.
 - Menu items only through `menus(ctx)`: `File` items are appended, `View` items replace the defaults.
-- Shortcuts are `'⌥' + uppercase letter` (Option/Alt). N, O, W, Z, X, C, V are taken.
+- Shortcuts are `'⌥' + uppercase letter` (Option/Alt). N, O, W, Z, X, C, V are taken, and F, R, T, Y, I, E by Finder.
 - Use `showAlert` for messages; it plays the beep and respects the sound setting.
 - No app-specific logic in `src/core/`.
 
@@ -56,10 +57,12 @@ Follow `CLAUDE.md` for the rules. This skill is a working checklist; `docs/` has
 
 ## Filesystem interfaces
 
-- Phase 1 Finder uses read-only sample data in `src/apps/Finder/sampleData.ts`.
-- Phase 2 replaces it with an IndexedDB filesystem service in `src/core/filesystem/`, in the `seven-os` database.
-- Every path goes through `parsePath` and every name through `isValidName`. Never accept `..`, relative paths or control characters.
-- The virtual filesystem never touches host files except through explicit user import and export.
+- Phase 2 is the current phase. The filesystem is in IndexedDB; Finder's sample data is gone.
+- Add an operation as a pure `plan…` function in `tree.ts` (returns a `Change` or throws `FsError`) plus a `useFsStore` method that commits it; test both.
+- Each change is one transaction, serialized with `exclusive()`; `tree` updates only after the write succeeds. With `status: 'unavailable'` it works in memory and leaves stored data alone.
+- Items are addressed by id. Names go through `checkName` (unique per folder, ignoring case). Paths, where used, go through `parsePath`.
+- Apps open files by declaring `fileTypes`; they get `{ fileId }` in window data and read bytes with `readFile(id)`. Treat bytes as untrusted.
+- Host files are touched only through `pickFiles` and `downloadBytes`, on a user action.
 
 ## Testing
 

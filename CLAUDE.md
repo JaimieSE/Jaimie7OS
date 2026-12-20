@@ -17,6 +17,13 @@ SEVEN OS is a Macintosh System 7-inspired, local-first desktop that runs in the 
 - Keep pure logic in plain functions so it is unit-testable.
 - Stay inside the current roadmap phase. Show planned features as disabled menu items rather than half-building them.
 
+## Filesystem
+
+- Phase 2 (the virtual filesystem) is the current phase; Finder's sample data is gone.
+- `core/filesystem/tree.ts` holds pure `plan…` functions that return a `Change` or throw an `FsError` (a message for the user). `fsStore.ts` writes each change in one transaction, serialized with `exclusive()`, and updates `tree` only after the write succeeds. Never set `tree` directly.
+- Items are addressed by id (`ROOT`, `TRASH`, or a UUID). Names go through `checkName`; they are unique per folder, ignoring case.
+- File bytes are untrusted: format is detected from content, imports are limited to 5 MB, downloads are `application/octet-stream`. Apps open files through manifest `fileTypes` and read `{ fileId }` with `readFile`.
+
 ## Design rules
 
 - Look like System 7: one-bit black and white, 1px borders, pixel icons, square-cornered windows with striped title bars, rounded screen corners. No soft gradients, blurred shadows, colour, rounded cards or modern SaaS styling (hard 1px drop shadows and dither patterns are fine).
@@ -38,7 +45,7 @@ SEVEN OS is a Macintosh System 7-inspired, local-first desktop that runs in the 
 - No analytics, telemetry, accounts, backend, third-party requests or CDNs.
 - Treat everything read from IndexedDB, window `data`, and (later) imported files and terminal input as untrusted. Validate on load and before write; fall back to defaults.
 - Render content as text. Never use `dangerouslySetInnerHTML`, `innerHTML`, `eval` or `new Function` (lint enforces this).
-- Validate every virtual path with `parsePath` / `isValidName`.
+- Validate every virtual path with `parsePath` and every name with `checkName` / `isValidName`. Stored filesystem records and backups go through `validateTree`.
 - Do not weaken the CSP in `public/_headers`. Any change needs a stated reason and review.
 - Handle storage failure: keep working in memory and tell the user.
 - Do not claim encryption or features that do not exist.

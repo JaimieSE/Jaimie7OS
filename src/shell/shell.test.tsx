@@ -2,6 +2,9 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../App';
 import { registerApps } from '../apps';
+import { useFsStore } from '../core/filesystem/fsStore';
+import { ROOT } from '../core/filesystem/tree';
+import { db } from '../core/persistence/db';
 import { DEFAULT_SETTINGS } from '../core/settings/settings';
 import { useSettingsStore } from '../core/settings/settingsStore';
 import { selectActiveWindow, useWindowStore } from '../core/windows/windowStore';
@@ -30,7 +33,10 @@ const appIds = () => windows().map((w) => w.appId);
 const menuTitle = (name: string) => screen.getByRole('menuitem', { name });
 const icon = (id: string) => document.querySelector<HTMLElement>(`[data-icon-id="${id}"]`)!;
 
-beforeEach(() => {
+beforeEach(async () => {
+  await Promise.all([db.kv.clear(), db.nodes.clear(), db.contents.clear()]);
+  useFsStore.setState({ tree: {}, status: 'loading' });
+  await useFsStore.getState().load();
   useWindowStore.setState({ windows: [], nextZ: 1, nextId: 1 });
   useDesktopStore.setState({ selectedIcon: null, contextMenu: null, phase: 'running' });
   useAlertStore.setState({ alert: null });
@@ -106,8 +112,8 @@ describe('menu bar', () => {
     menuTitle('Special').focus();
     await user.keyboard('{Enter}');
     expect(screen.getByRole('menuitem', { name: 'Clean Up Desktop' })).toHaveFocus();
-    await user.keyboard('{ArrowDown}'); // skips disabled "Empty Trash…"
-    expect(screen.getByRole('menuitem', { name: 'Restart…' })).toHaveFocus();
+    await user.keyboard('{ArrowDown}'); // skips "Empty Trash…", disabled while the Trash is empty
+    expect(screen.getByRole('menuitem', { name: 'Back Up…' })).toHaveFocus();
     await user.keyboard('{ArrowUp}{ArrowUp}'); // wraps to the bottom
     expect(screen.getByRole('menuitem', { name: 'Shut Down' })).toHaveFocus();
 
@@ -165,7 +171,7 @@ describe('windows', () => {
 
   it('zooms and unzooms with the zoom box', async () => {
     const user = userEvent.setup();
-    useWindowStore.getState().open('finder', { path: '/' });
+    useWindowStore.getState().open('finder', { folderId: ROOT });
     render(<Shell />);
     const before = windows()[0]!.width;
     await user.click(screen.getByRole('button', { name: 'Zoom Seven HD' }));
@@ -182,7 +188,7 @@ describe('windows', () => {
 
   it('makes a clicked inactive window active', async () => {
     const user = userEvent.setup();
-    useWindowStore.getState().open('finder', { path: '/' });
+    useWindowStore.getState().open('finder', { folderId: ROOT });
     useWindowStore.getState().open('about');
     render(<Shell />);
     const finder = screen.getByRole('region', { name: 'Seven HD' });
@@ -269,7 +275,7 @@ describe('desktop icons', () => {
 describe('Special menu', () => {
   it('Restart… asks first, and Cancel keeps windows open', async () => {
     const user = userEvent.setup();
-    useWindowStore.getState().open('finder', { path: '/' });
+    useWindowStore.getState().open('finder', { folderId: ROOT });
     useWindowStore.getState().open('about');
     render(<Shell />);
     await user.click(menuTitle('Special'));

@@ -169,7 +169,7 @@ function validateNode(raw: unknown): FsNode {
   const special = id === ROOT || id === TRASH;
   if (typeof id !== 'string' || !ID_PATTERN.test(id)) throw new FsError('An item has an invalid id.');
   if (special ? parentId !== null : typeof parentId !== 'string') throw new FsError('An item has an invalid folder.');
-  if (typeof name !== 'string' || !isValidName(name)) throw new FsError('An item has an invalid name.');
+  if (typeof name !== 'string' || !isValidName(name) || name !== name.trim()) throw new FsError('An item has an invalid name.');
   if (kind !== 'folder' && kind !== 'file') throw new FsError('An item has an invalid kind.');
   if (special && kind !== 'folder') throw new FsError('Seven HD and the Trash must be folders.');
   if (kind === 'file' && !FORMATS.includes(format as FileFormat)) throw new FsError('A file has an invalid format.');

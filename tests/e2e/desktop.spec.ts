@@ -16,9 +16,9 @@ test.describe('desktop walkthrough', () => {
     const finder = await openIcon(page, 'hd', 'finder');
     await expect(finder).toHaveAttribute('aria-label', 'Seven HD');
     await expect(finder).toHaveClass(/s7-window--active/);
-    await expect(finder.getByText('4 items')).toBeVisible();
+    await expect(finder.getByText('2 items')).toBeVisible();
     const contents = finder.getByRole('list', { name: 'Seven HD contents' });
-    for (const name of ['System Folder', 'Documents', 'Pictures', 'Trash']) await expect(contents.getByText(name, { exact: true })).toBeVisible();
+    for (const name of ['System Folder', 'Documents']) await expect(contents.getByRole('button', { name, exact: true })).toBeVisible();
   });
 
   test('opens Control Panels', async ({ page }) => {

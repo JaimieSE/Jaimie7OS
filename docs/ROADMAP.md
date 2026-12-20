@@ -16,26 +16,32 @@ Acceptance criteria:
 - The Content-Security-Policy in `public/_headers` is applied by `vite preview` and the app runs under it.
 - No Apple fonts, icons or artwork.
 
-## Phase 2: virtual filesystem
+## Phase 2: virtual filesystem (implemented on this branch, not yet released)
 
-Scope:
+Scope (all implemented):
 
-- Filesystem stored in IndexedDB (the `seven-os` database), replacing Finder's sample data.
+- Filesystem stored in IndexedDB (the `seven-os` database, tables `nodes` and `contents`), replacing Finder's sample data.
 - Create, delete, rename and move files and folders.
 - Finder integration: New Folder, rename in place, drag to move, live updates across Finder windows.
-- Trash: move to Trash, restore, Empty Trash with confirmation.
+- Trash: move to Trash, Put Away, Empty Trash with confirmation.
 - File associations through manifest `fileTypes`.
 - Import files from the host computer and export them.
 - Backup and restore of all SEVEN OS data as one file.
 
 Acceptance criteria:
 
-- Every path and name passes `parsePath` / `isValidName`; `..`, control characters and over-long names are rejected with a clear message.
+- Every name passes `checkName` / `isValidName`; `/`, `.`, `..`, control characters, empty and over-long names are rejected with a clear message. Items are addressed by id, not path.
 - Data survives reload; a failed write leaves the filesystem consistent.
 - Deleting goes to Trash; nothing is removed for good until Empty Trash is confirmed.
 - Imported files are size-limited, stored as data and displayed as text or images only, never executed or rendered as HTML.
 - A backup can be restored into a fresh browser profile and produces the same tree. Restore validates the file and rejects malformed input without changing existing data.
 - Opening a file launches the app registered for its extension, or shows an alert if none is.
+
+Not done in Phase 2:
+
+- No multi-tab sync. Each tab keeps its own copy of the tree and plans changes against it, so two open tabs can overwrite or hide each other's changes until reload. A change planned against a stale tree (for example two items given the same name, or an item put into a folder the other tab deleted) can leave stored data that fails its checks on the next load, which then starts in memory.
+- No viewers or editors. Files open only through an app registered for their extension, and none is registered until Phase 3; until then Finder shows an alert and the file can be exported.
+- PWA and offline support are still pending (see below).
 
 ## Phase 3: apps
 
@@ -100,7 +106,7 @@ Acceptance criteria:
 - Acceptance: the deployed site returns the CSP and other headers from `_headers`, loads with no CSP violations in the console, and makes no requests to other origins.
 - Deployment, publishing or making the repository public needs the owner's approval.
 
-### PWA and offline support (Phase 2 or later)
+### PWA and offline support (pending; Phase 2 or later)
 
 - Web app manifest and a service worker that caches the built assets so SEVEN OS starts offline.
 - Acceptance: after one visit, the desktop loads with the network disabled; updates are picked up on the next visit; the service worker caches only same-origin build assets and makes no other requests; CSP remains strict.

@@ -140,7 +140,9 @@ export const useFsStore = create<FsStore>()((set, get) => {
 /** Replaces the whole filesystem and the settings in one transaction (used by Restore). */
 export function replaceEverything(tree: Tree, contents: Map<string, Uint8Array<ArrayBuffer>>, settings: unknown) {
   return exclusive(async () => {
-    if (useFsStore.getState().status === 'ok') {
+    const wasOk = useFsStore.getState().status === 'ok';
+    try {
+      // Always try real storage, so a restore can repair stored data that failed to load.
       await db.transaction('rw', db.kv, db.nodes, db.contents, async () => {
         await db.nodes.clear();
         await db.contents.clear();
@@ -148,10 +150,14 @@ export function replaceEverything(tree: Tree, contents: Map<string, Uint8Array<A
         await db.contents.bulkAdd([...contents].map(([id, bytes]) => ({ id, bytes })));
         await db.kv.put({ key: 'settings', value: settings });
       });
-    } else {
+      memory.clear();
+      useFsStore.setState({ tree, status: 'ok' });
+    } catch (err) {
+      if (wasOk) throw new FsError("The backup couldn't be saved. Nothing was changed.");
+      console.warn('SEVEN OS: restore kept in memory only.', err);
       memory.clear();
       contents.forEach((bytes, id) => memory.set(id, bytes));
+      useFsStore.setState({ tree });
     }
-    useFsStore.setState({ tree });
   });
 }
