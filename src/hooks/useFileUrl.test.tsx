@@ -116,6 +116,34 @@ describe('useFileUrl', () => {
     expect(URL.createObjectURL).not.toHaveBeenCalled();
   });
 
+  it('refuses the file when the check finds a problem, without making a URL', async () => {
+    const id = await fs().addFile(ROOT, 'dot.png', png());
+    const check = vi.fn(() => 'Too big.');
+    const { result } = renderHook(() => useFileUrl(id, IMAGE_FORMATS, { check }));
+    await waitFor(() => expect(result.current).toEqual({ status: 'error', message: 'Too big.' }));
+    expect(check).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ id, format: 'png' }));
+    expect([...(check.mock.calls[0] as unknown[])[0] as Uint8Array]).toEqual([...png()]);
+    expect(URL.createObjectURL).not.toHaveBeenCalled();
+  });
+
+  it('loads the file when the check passes', async () => {
+    const id = await fs().addFile(ROOT, 'dot.png', png());
+    const check = vi.fn(() => null);
+    const { result } = renderHook(() => useFileUrl(id, IMAGE_FORMATS, { check }));
+    await waitFor(() => expect(result.current).toMatchObject({ status: 'ready', url: 'blob:http://localhost/1' }));
+    expect(check).toHaveBeenCalledTimes(1);
+  });
+
+  it('treats a check that throws as a read failure', async () => {
+    const id = await fs().addFile(ROOT, 'dot.png', png());
+    const check = () => {
+      throw new Error('bad');
+    };
+    const { result } = renderHook(() => useFileUrl(id, IMAGE_FORMATS, { check }));
+    await waitFor(() => expect(result.current).toEqual({ status: 'error', message: "The file couldn't be read." }));
+    expect(URL.createObjectURL).not.toHaveBeenCalled();
+  });
+
   // Known issues, kept as expected failures so they are noticed when fixed (see the Phase 3 report).
   // The reload key includes `modified`, which a rename also bumps, so renaming an open file revokes and
   // reloads its URL (a playing sound stops).

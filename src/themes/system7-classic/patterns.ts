@@ -24,6 +24,12 @@ export const PATTERN_LABELS: Record<PatternId, string> = {
   plain: 'Plain',
 };
 
+/** A pattern's 64 bits, row by row: 1 is black. */
+export function patternBits(id: PatternId): Uint8Array {
+  const rows: readonly string[] = PATTERNS[id] ?? PATTERNS.gray;
+  return Uint8Array.from(rows.join(''), (c) => (c === '#' ? 1 : 0));
+}
+
 /** CSS background value for a pattern, as an SVG data URL (allowed by the CSP's img-src data:). */
 export function patternCss(id: PatternId): string {
   const rows = PATTERNS[id] ?? PATTERNS.gray;

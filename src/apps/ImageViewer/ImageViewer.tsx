@@ -2,18 +2,22 @@ import { useEffect, useState } from 'react';
 import type { AppContext } from '../../core/applications/types';
 import { IMAGE_FORMATS } from '../../core/filesystem/content';
 import { useFsStore } from '../../core/filesystem/fsStore';
-import { useFileUrl } from '../../hooks/useFileUrl';
+import { imageSizeProblem } from '../../core/filesystem/imageInfo';
+import { useFileUrl, type FileCheck } from '../../hooks/useFileUrl';
 import { fileProblem, viewerState } from './viewerState';
 import './imageViewer.css';
 
 export const IMAGE_MISSING = "This image can't be found.";
 export const IMAGE_DAMAGED = 'This image is damaged.';
 
+/** Reads the size from the header and refuses an oversized or damaged image before it is decoded. */
+export const checkImageSize: FileCheck = (bytes, node) => imageSizeProblem(bytes, node.format, node.name);
+
 /** Shows one image file from the virtual filesystem through a blob: URL that useFileUrl revokes. */
 export function ImageViewer({ data, setData }: AppContext) {
   const { fileId, scale } = viewerState(data);
   const node = useFsStore((s) => (fileId ? s.tree[fileId] : undefined));
-  const file = useFileUrl(fileId, IMAGE_FORMATS);
+  const file = useFileUrl(fileId, IMAGE_FORMATS, { check: checkImageSize });
   // The URL whose image failed to decode; a new URL (file rewritten) gets a fresh try.
   const [brokenUrl, setBrokenUrl] = useState<string | null>(null);
   const title = node?.kind === 'file' ? node.name : 'Image Viewer';

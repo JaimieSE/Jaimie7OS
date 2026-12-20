@@ -1,4 +1,5 @@
 import type { AppManifest } from '../../core/applications/types';
+import { useWindowStore } from '../../core/windows/windowStore';
 import { ImageViewer } from './ImageViewer';
 import { viewerState } from './viewerState';
 
@@ -14,8 +15,17 @@ export const imageViewerManifest: AppManifest = {
   fileTypes: ['png', 'jpg', 'jpeg', 'gif', 'webp'],
   // No shortcuts: the shell's matcher only knows Option plus a letter, and the free letters don't suit these.
   menus: ({ data, setData }) => {
-    const { scale } = viewerState(data);
+    const { fileId, scale } = viewerState(data);
     return {
+      File: [
+        {
+          label: 'Edit in Photo Editor',
+          disabled: fileId === null,
+          action: () => {
+            if (fileId) useWindowStore.getState().open('photo-editor', { fileId });
+          },
+        },
+      ],
       View: [
         { label: 'Actual Size', checked: scale === 'actual', action: () => setData({ scale: 'actual' }) },
         { label: 'Fit in Window', checked: scale === 'fit', action: () => setData({ scale: 'fit' }) },

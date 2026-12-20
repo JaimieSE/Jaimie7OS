@@ -232,9 +232,9 @@ test.describe('import and export', () => {
   test('opening a file no application claims shows an alert', async ({ page }) => {
     await boot(page);
     const hd = await openHd(page);
-    await importFiles(page, [text('notes.md', '# Notes\n')]);
-    await item(hd, 'notes.md').dblclick();
-    await dismiss(page, 'There\'s no application that can open "notes.md".');
+    await importFiles(page, [text('notes.rtf', '{\\rtf1 Notes}\n')]);
+    await item(hd, 'notes.rtf').dblclick();
+    await dismiss(page, 'There\'s no application that can open "notes.rtf".');
     await expect(page.locator('section.s7-window')).toHaveCount(1);
   });
 
@@ -247,8 +247,11 @@ test.describe('import and export', () => {
     await chooseMenu(page, 'View', 'by Name');
     await expect(item(hd, 'evil.html').getByRole('cell').nth(2)).toHaveText('text document');
 
+    // It opens in Code Editor as text to edit, never rendered.
     await item(hd, 'evil.html').dblclick();
-    await dismiss(page, 'There\'s no application that can open "evil.html".');
+    const editor = page.locator('section.s7-window[data-app-id="code-editor"]');
+    await expect(editor.getByRole('textbox', { name: 'evil.html' })).toHaveValue(evil);
+    await editor.getByRole('button', { name: 'Close evil.html' }).click();
     await item(hd, 'evil.html').click();
     const download = page.waitForEvent('download');
     await chooseMenu(page, 'File', 'Export…');

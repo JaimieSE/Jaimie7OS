@@ -58,8 +58,11 @@ export function newDocumentFolder(): string {
 
 const saving = new Set<string>();
 
-/** File > Save. Only marks the window clean if the text didn't change while it was being written. */
-export async function saveDocument(windowId: string): Promise<void> {
+/**
+ * File > Save. Only marks the window clean if the text didn't change while it was being written.
+ * A new document is saved in Documents as `newName` (Code Editor passes a name for its language).
+ */
+export async function saveDocument(windowId: string, newName = NEW_FILE_NAME): Promise<void> {
   const win = findWindow(windowId);
   if (!win || saving.has(windowId)) return;
   const { fileId, text, title } = editorState(win.data);
@@ -90,7 +93,7 @@ export async function saveDocument(windowId: string): Promise<void> {
     const savedId = await attempt(async () => {
       if (fileId === null) {
         const folderId = newDocumentFolder();
-        return useFsStore.getState().addFile(folderId, NEW_FILE_NAME, bytes);
+        return useFsStore.getState().addFile(folderId, newName, bytes);
       }
       await useFsStore.getState().writeFile(fileId, bytes);
       return fileId;

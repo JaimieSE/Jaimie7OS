@@ -23,6 +23,14 @@ const PNG = new Uint8Array([
   0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 ]);
 
+/** The 1x1 PNG with its IHDR rewritten to claim `width` x `height`. Only the header is read, so the CRC doesn't matter. */
+function pngClaiming(width: number, height: number) {
+  const b = PNG.slice();
+  new DataView(b.buffer).setUint32(16, width);
+  new DataView(b.buffer).setUint32(20, height);
+  return b;
+}
+
 const fs = () => useFsStore.getState();
 const windows = () => useWindowStore.getState().windows;
 let urls = 0;
@@ -142,5 +150,34 @@ describe('Image Viewer', () => {
     });
     expect(screen.getByText("This image can't be found.")).toBeInTheDocument();
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:http://localhost/1');
+  });
+
+  it('refuses an image whose header is over 4096 x 4096 without decoding it', async () => {
+    const id = await fs().addFile(ROOT, 'huge.png', pngClaiming(5000, 5000));
+    open(id);
+    render(<Shell />);
+    expect(await screen.findByText('"huge.png" is too big to open (5000 × 5000). The largest is 4096 × 4096.')).toBeInTheDocument();
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    expect(URL.createObjectURL).not.toHaveBeenCalled();
+  });
+
+  it('refuses an image with a damaged header without decoding it', async () => {
+    const id = await fs().addFile(ROOT, 'bad.png', pngClaiming(0, 3));
+    open(id);
+    render(<Shell />);
+    expect(await screen.findByText(/"bad.png" is damaged/)).toBeInTheDocument();
+    expect(URL.createObjectURL).not.toHaveBeenCalled();
+  });
+
+  it('opens the image in Photo Editor from File > Edit in Photo Editor', async () => {
+    const user = userEvent.setup();
+    const id = await fs().addFile(ROOT, 'dot.png', PNG.slice());
+    open(id);
+    render(<Shell />);
+    await screen.findByRole('img', { name: 'dot.png' });
+    await user.click(screen.getByRole('menuitem', { name: 'File' }));
+    await user.click(within(screen.getByRole('menu', { name: 'File' })).getByRole('menuitem', { name: 'Edit in Photo Editor' }));
+    const editor = windows().find((w) => w.appId === 'photo-editor');
+    expect(editor?.data).toMatchObject({ fileId: id });
   });
 });

@@ -287,12 +287,12 @@ describe('opening files', () => {
 
   it('says when no app can open a file', async () => {
     const user = userEvent.setup();
-    await fs().addFile(ROOT, 'notes.md', new TextEncoder().encode('# hi'));
+    await fs().addFile(ROOT, 'notes.rtf', new TextEncoder().encode('{\\rtf1 hi}'));
     openFinder(ROOT);
     render(<Shell />);
-    await user.click(within(region('Seven HD')).getByRole('button', { name: 'notes.md' }));
+    await user.click(within(region('Seven HD')).getByRole('button', { name: 'notes.rtf' }));
     await choose(user, 'File', /^Open Item/);
-    const alert = screen.getByRole('alertdialog', { name: 'There\'s no application that can open "notes.md".' });
+    const alert = screen.getByRole('alertdialog', { name: 'There\'s no application that can open "notes.rtf".' });
     await user.click(within(alert).getByRole('button', { name: 'OK' }));
     expect(windows()).toHaveLength(1);
   });

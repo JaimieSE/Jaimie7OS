@@ -2,7 +2,7 @@
 
 SEVEN OS is a desktop environment that runs in a web browser, inspired by the look and feel of Macintosh System 7. It is local-first: everything it stores stays in your browser, and it makes no network calls of its own.
 
-The version in `package.json` is still 0.1.0. Phase 1, the desktop foundation, is done. Phase 2 (the virtual filesystem), Phase 3 (the apps) and Phase 4 (the advanced desktop) are implemented on this branch but not yet released.
+The version in `package.json` is still 0.1.0. Phase 1, the desktop foundation, is done. Phase 2 (the virtual filesystem), Phase 3 (the apps), Phase 4 (the advanced desktop) and Phase 5 (the creative apps) are implemented on this branch but not yet released.
 
 ## Features
 
@@ -46,6 +46,14 @@ Phase 4 adds:
 - A Keyboard Shortcuts window, in the SEVEN menu, listing every shortcut.
 - More in Control Panels: large or small icons, menu bar clock options (show or hide, 12- or 24-hour, seconds) and 14 desktop patterns.
 
+Phase 5 adds three creative apps:
+
+- Paint: black-and-white pictures up to 1024 × 1024, with pencil, brush, eraser, paint bucket, lines, rectangles, ovals, a selection and the desktop patterns. Saves PNG files; Undo Paint (Option+U).
+- Photo Editor: brightness, contrast, grayscale, invert, threshold, rotate and flip for PNG, JPEG, GIF and WebP photos up to 4096 × 4096. Undo Adjustment (Option+U). Image Viewer's File > Edit in Photo Editor opens the image shown.
+- Code Editor: edits JavaScript, TypeScript, JSON, CSS, HTML, XML, SVG, Python, Markdown, shell and YAML files with syntax highlighting and line numbers. Code is only shown, never run, and HTML is never rendered.
+
+Each saves into the SEVEN OS disk with File > Save (Option+S) and exports to your computer with File > Export…. Images that are too big are refused before they are loaded.
+
 There are no accounts, analytics, telemetry or backend.
 
 ## Screenshots
@@ -86,7 +94,7 @@ Before running `npm run e2e` for the first time you may need to install a browse
 2. Virtual filesystem in IndexedDB, Finder file operations, Trash, import, export and backup (implemented on this branch).
 3. Apps: text editor, calculator, image viewer, a terminal limited to the virtual filesystem, music player (implemented on this branch).
 4. Advanced desktop: shortcuts, window snapping, multiple desktops, search, notifications, clipboard (implemented on this branch).
-5. Creative apps: paint, code editor, photo editor.
+5. Creative apps: paint, code editor, photo editor (implemented on this branch).
 6. Experimental: further themes, desktop pets, dynamic wallpaper.
 
 Offline support (PWA) and Cloudflare Pages deployment are also planned. See [docs/ROADMAP.md](docs/ROADMAP.md).

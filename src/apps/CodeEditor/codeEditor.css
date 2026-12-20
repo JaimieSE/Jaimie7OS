@@ -1,0 +1,52 @@
+/*
+ * Code Editor. A transparent <textarea> sits exactly over a <pre> that shows the same text with
+ * highlighting, so both must share font, size, line height, padding, tab size and wrapping.
+ * The outer box scrolls both together; the textarea itself never scrolls.
+ * One-bit: token types are shown with bold, italic and underlines, never colour.
+ */
+.s7-code { display: flex; flex-direction: column; height: 100%; }
+.s7-code__scroll {
+  position: relative; flex: 1; min-height: 0; overflow: auto;
+  background: var(--s7-white); scrollbar-color: var(--s7-black) var(--s7-white);
+}
+.s7-code__body {
+  position: relative; box-sizing: border-box; min-height: 100%; width: max-content; min-width: 100%;
+  /* A system monospace font; nothing is downloaded. */
+  font-family: 'DejaVu Sans Mono', 'Liberation Mono', 'Cascadia Mono', Consolas, 'Courier New', monospace;
+  font-size: 12px; line-height: 16px; tab-size: 4;
+}
+.s7-code--wrap .s7-code__body { width: 100%; }
+/* The line-number gutter. */
+.s7-code__body::before {
+  content: ''; position: absolute; top: 0; bottom: 0; left: 0;
+  width: var(--s7-code-gutter); border-right: 1px solid var(--s7-black);
+}
+.s7-code__view, .s7-code__input {
+  box-sizing: border-box; margin: 0; border: 0; border-radius: 0;
+  padding: 4px 6px 4px calc(var(--s7-code-gutter) + 7px);
+  font: inherit; letter-spacing: 0; tab-size: inherit;
+  white-space: pre; overflow-wrap: normal; word-break: normal;
+}
+.s7-code--wrap .s7-code__view, .s7-code--wrap .s7-code__input { white-space: pre-wrap; overflow-wrap: anywhere; }
+.s7-code__view { min-height: 100%; color: var(--s7-black); pointer-events: none; user-select: none; }
+.s7-code__input {
+  position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; resize: none; outline: none;
+  color: transparent; background: transparent; caret-color: var(--s7-black);
+}
+.s7-code__input::selection { background: var(--s7-black); color: var(--s7-white); }
+.s7-code__line { display: block; position: relative; }
+.s7-code__num {
+  position: absolute; top: 0; right: calc(100% + 10px); width: calc(var(--s7-code-gutter) - 4px);
+  text-align: right; font-style: normal; font-weight: normal; text-decoration: none;
+}
+.s7-code__tok--keyword, .s7-code__tok--tag, .s7-code__tok--heading { font-weight: bold; }
+.s7-code__tok--comment, .s7-code__tok--emphasis { font-style: italic; }
+.s7-code__tok--string { text-decoration: underline; }
+.s7-code__tok--number, .s7-code__tok--attr, .s7-code__tok--variable { text-decoration: underline dotted; }
+.s7-code__status {
+  flex: none; display: flex; gap: 12px; height: 16px; margin: 0; padding: 0 18px 0 6px;
+  font-size: var(--s7-small); line-height: 16px; white-space: nowrap; overflow: hidden;
+  border-top: 1px solid var(--s7-black); background: var(--s7-white);
+}
+.s7-code__status > [role='status'] { margin-left: auto; }
+.s7-code__message { margin: 24px; text-align: center; }

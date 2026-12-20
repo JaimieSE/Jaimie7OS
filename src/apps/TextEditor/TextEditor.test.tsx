@@ -78,7 +78,7 @@ describe('registration', () => {
   it('is registered and opens .txt files, whatever their case', () => {
     expect(registry.get('text-editor')).toBe(textEditorManifest);
     expect(registry.forFile('Notes.TXT')?.id).toBe('text-editor');
-    expect(registry.forFile('notes.md')).toBeUndefined();
+    expect(registry.forFile('notes.rtf')).toBeUndefined();
   });
 });
 

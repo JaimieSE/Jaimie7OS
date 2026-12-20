@@ -20,15 +20,15 @@ Follow `CLAUDE.md` for the rules. This skill is a working checklist; `docs/` has
   - `windows/windowStore.ts`: open, close, closeAll, focus, move, resize, toggleZoom, setData, fitAll, snap, switchDesktop, moveToDesktop; `currentDesktop`. `windows/geometry.ts`: `clampRect`. `windows/snap.ts`: pure snapping. `windows/desktops.ts`: `validDesktop`, `nextDesktop`.
   - `settings/settings.ts` (`validateSettings`), `settings/settingsStore.ts` (load, update, `storage` status).
   - `persistence/db.ts`: Dexie database `seven-os` (version 2): `kv` (`readValue` / `writeValue`), `nodes`, `contents`.
-  - `filesystem/`: `tree.ts` (pure plans, `validateTree`), `fsStore.ts` (`useFsStore`, `writeFile`, in-memory `revisions`), `content.ts` (`detectFormat`, `IMAGE_FORMATS`, `AUDIO_FORMATS`, `FORMAT_MIME`), `hostFiles.ts` (`pickFiles`, `downloadBytes`), `path.ts` (`parsePath`, `isValidName`), `resolve.ts` (Terminal paths).
+  - `filesystem/`: `tree.ts` (pure plans, `validateTree`), `fsStore.ts` (`useFsStore`, `writeFile`, in-memory `revisions`), `content.ts` (`detectFormat`, `IMAGE_FORMATS`, `AUDIO_FORMATS`, `FORMAT_MIME`), `hostFiles.ts` (`pickFiles`, `downloadBytes`), `path.ts` (`parsePath`, `isValidName`), `resolve.ts` (Terminal paths), `imageInfo.ts` (`readImageSize`, `imageSizeProblem`: header size check, max 4096×4096).
   - `filesystem/undoStore.ts`: `undoable` Finder actions and the Undo stack.
   - `clipboard/clipboardStore.ts`: in-memory clipboard, `copyTextToSystem`.
   - `notifications/notificationStore.ts`: `notify()`.
   - `backup.ts`: Back Up and Restore (`parseBackup`, `restoreBackup`).
   - `sound.ts`: generated alert beep.
 - `src/shell/`: MenuBar (`menus.ts` builds menus, `findShortcut`, `typesCharacter`; `desktopMenu.ts`; `clock.ts`), Desktop, Window, ContextMenu, Dialogs (`showAlert`, `attempt`), Notifications, `actions.ts` (`requestClose`, `unsavedWindows`), `editActions.ts` (Edit menu), `fileDrag.ts`.
-- `src/hooks/`: `useViewport`, `useFileUrl` (blob URLs for images and sounds).
-- `src/apps/<Name>/`: component, `manifest.ts`, a pure logic module, tests and its own CSS file; listed in `APPS` in `src/apps/index.ts`. Apps: Finder, Control Panels, About, Text Editor, Calculator, Image Viewer, Terminal, Music Player, Find, Keyboard Shortcuts.
+- `src/hooks/`: `useViewport`, `useFileUrl` (blob URLs for images and sounds; optional `{ check }` sees the bytes first).
+- `src/apps/<Name>/`: component, `manifest.ts`, a pure logic module, tests and its own CSS file; listed in `APPS` in `src/apps/index.ts`. Apps: Finder, Control Panels, About, Text Editor, Calculator, Image Viewer, Terminal, Music Player, Find, Keyboard Shortcuts, Code Editor, Photo Editor, Paint. Paint and Photo Editor keep pixels and Undo in a store keyed by window id (`paintDocs.ts`, `usePhotoStore`), not in window data.
 - `src/components/ui/`: `Button`, `Checkbox`, `Radio`, `MenuList`, `Icon`.
 - `src/themes/system7-classic/`: `theme.css`, `patterns.ts`.
 - Communication is through typed Zustand stores. No event bus.
@@ -48,7 +48,7 @@ Follow `CLAUDE.md` for the rules. This skill is a working checklist; `docs/` has
 - The component receives `AppContext`: `windowId`, `data`, `setData`.
 - Keep per-window state in `data` via `setData`. Values in `data` are `unknown`: check types before use.
 - Menu items only through `menus(ctx)`: `File` items are appended, `View` items replace the defaults.
-- Shortcuts are `'⌥' + uppercase letter` (Option/Alt); digits can't be shortcuts. Taken: N, O, W, G (shell File), Z, X, C, V (Edit), F, R, T, Y, I, E (Finder), S (Text Editor Save). Run `src/shell/MenuBar/shortcuts.test.ts` for clashes; it is the real check. In a text field, an Option key that types a special character runs only the active app's shortcuts.
+- Shortcuts are `'⌥' + uppercase letter` (Option/Alt); digits can't be shortcuts. Shell letters work everywhere: N, O, W, G (File), Z, X, C, V (Edit). App letters work only in that app, so apps may share one but never a shell letter: F, R, T, Y, I, E (Finder), S (Save in Text Editor, Code Editor, Paint, Photo Editor), E (Code Editor Export), U (Undo in Paint and Photo Editor). Run `src/shell/MenuBar/shortcuts.test.ts` for clashes; it is the real check. In a text field, an Option key that types a special character runs only the active app's shortcuts.
 - If closing a window can lose work, implement `hasUnsavedChanges(data)`; the close box, Close Window, Restart and Shut Down then ask.
 - Use `notify()` for news that needs no answer; never the browser Notification API. Use `showAlert` for messages that need an answer; it plays the beep and respects the sound setting. Escape presses only a button labelled "Cancel" (or dismisses a one-button alert), so give destructive confirmations a Cancel button.
 - No app-specific logic in `src/core/`.
@@ -63,11 +63,13 @@ Follow `CLAUDE.md` for the rules. This skill is a working checklist; `docs/` has
 
 ## Filesystem interfaces
 
-- Phase 4 (advanced desktop) is implemented on this branch and is the current phase. The filesystem is in IndexedDB.
+- Phases 2 to 5 are implemented on this branch; Phase 5 (creative apps) is done and Phase 6 (experimental) is next. The filesystem is in IndexedDB.
 - Add an operation as a pure `plan…` function in `tree.ts` (returns a `Change` or throws `FsError`) plus a `useFsStore` method that commits it; test both.
 - Each change is one transaction, serialized with `exclusive()`; `tree` updates only after the write succeeds. With `status: 'unavailable'` it works in memory and leaves stored data alone.
 - Items are addressed by id. Names go through `checkName` (unique per folder, ignoring case). Paths, where used, go through `parsePath`.
 - Apps open files by declaring `fileTypes`; they get `{ fileId }` in window data, check the node's detected `format` (never the extension), and read text with `readFile(id)` or images and sounds with `useFileUrl(fileId, formats)`. Save with `writeFile` or `addFile`. Treat bytes as untrusted.
+- Claimed extensions: `txt` (Text Editor), images (Image Viewer), sounds (Music Player), code and markup such as `js`, `ts`, `json`, `css`, `html`, `svg`, `md`, `py`, `sh`, `yaml` (Code Editor). Paint and Photo Editor have no `fileTypes`; they use their own File > Open choosers.
+- Size-check images from the header (`imageSizeProblem`) before decoding.
 - Terminal: own tokenizer, command allowlist, paths through `resolvePath`; `rm` moves to the Trash.
 - Host files are touched only through `pickFiles` and `downloadBytes`, on a user action.
 - Finder changes go through `undoable` so Edit > Undo can reverse them. Copies go through `planCopy` / `useFsStore.copy`.
@@ -93,7 +95,7 @@ Follow `CLAUDE.md` for the rules. This skill is a working checklist; `docs/` has
 
 - Treat IndexedDB contents, window `data`, imported files and terminal input as untrusted. Validate on load and before write; fall back to defaults.
 - Render as text. `dangerouslySetInnerHTML`, `innerHTML`, `eval`, `new Function` are lint errors; do not disable the rules.
-- Do not weaken the CSP in `public/_headers` (Phase 3 added only `blob:` to `img-src` and `media-src`). Create object URLs only through `useFileUrl`. Keep fonts and assets same-origin (`assetsInlineLimit: 0`).
+- Do not weaken the CSP in `public/_headers` (Phase 3 added only `blob:` to `img-src` and `media-src`). Create object URLs only through `useFileUrl`; the one exception is decoding into a canvas (Paint `decode`, Photo Editor `decodeImage`), which size-checks first and revokes the URL in a `finally`. Code Editor never runs or renders code. Keep fonts and assets same-origin (`assetsInlineLimit: 0`).
 - Apps are not sandboxed; review any app code as if it were core code.
 - Handle IndexedDB failure by working in memory and telling the user.
 

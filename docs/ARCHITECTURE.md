@@ -1,6 +1,6 @@
 # Architecture
 
-SEVEN OS is a single-page React app with no backend. This document describes how the code is organised (Phase 1, plus the Phase 2 filesystem, the Phase 3 apps and the Phase 4 advanced desktop on this branch) and how it is expected to grow.
+SEVEN OS is a single-page React app with no backend. This document describes how the code is organised (Phase 1, plus the Phase 2 filesystem, the Phase 3 apps, the Phase 4 advanced desktop and the Phase 5 creative apps on this branch) and how it is expected to grow.
 
 ## Layout of the source
 
@@ -79,6 +79,7 @@ The virtual filesystem lives in `src/core/filesystem/` and never refers to files
 - **Loading**: stored records are checked by `validateTree`, which rejects the whole list on any bad field, duplicate id, missing parent, cycle or name clash. An empty database is seeded with Seven HD (System Folder, Documents with `Welcome.txt`) and an empty Trash.
 - **In-memory fallback**: if IndexedDB is unavailable or the stored records fail validation, `status` becomes `unavailable`, a fresh seeded tree is used, file bytes are kept in a memory map, and Finder shows "Changes won't be saved". Stored data is left untouched, and changes (including a Restore) last only until the tab closes.
 - **Contents** (`content.ts`): records and bytes are kept in separate tables so listings stay small. `detectFormat` decides a file's `format` (`text`, `png`, `jpeg`, `gif`, `webp`, `mp3`, `wav`, `ogg`, `flac` or `binary`) from its bytes only, never its name. Valid UTF-8 with no NUL bytes is `text` even if it starts like an image or sound signature, so a text file can't be passed off as media. `IMAGE_FORMATS` and `AUDIO_FORMATS` list the media formats, `FORMAT_LABELS` names each format and `FORMAT_MIME` gives the MIME type used for blob URLs. `readFile(id)` returns a file's bytes and fails if they are missing or their length doesn't match the record. Imports are limited to 5 MB per file (`MAX_IMPORT_BYTES`).
+- **Image sizes** (`imageInfo.ts`): `readImageSize(bytes, format)` reads the width and height from a PNG, GIF, WebP or JPEG header without decoding, and returns `null` for anything that doesn't parse. `imageSizeProblem` turns that into a message for the user when an image is damaged or bigger than 4096 × 4096 (`MAX_IMAGE_SIDE`, `MAX_IMAGE_PIXELS`). Image Viewer, Photo Editor and Paint call it before any image is decoded.
 - **Host files** (`hostFiles.ts`): the only places SEVEN OS touches the host computer, and only on a user action. `pickFiles` opens the browser's file picker; `downloadBytes` saves bytes as a download, always as `application/octet-stream`.
 - **Paths** (`path.ts`): `parsePath` and `isValidName` define virtual paths (absolute, `/`-separated, no `.` or `..`, no control characters, names up to 255 characters, depth up to 64). The store addresses items by id; `isValidName` is used for names.
 - **Typed paths** (`resolve.ts`): `resolvePath(tree, cwdId, input)` turns a path typed in the Terminal into an id. `/` is Seven HD; relative paths start at the current folder; `.` and `..` are allowed and `..` stops at Seven HD; every other segment goes through `isValidName`; matching is exact first, then ignoring case. Input is limited to 1024 characters and 64 parts and may not contain control characters. The Trash and anything in it are never found. `pathOf(tree, id)` gives the path back (`null` for missing or trashed items) and `splitParent` splits a path into its folder and last name for `mkdir` and `mv`.
@@ -95,11 +96,14 @@ The virtual filesystem lives in `src/core/filesystem/` and never refers to files
 | Control Panels, About | `ControlPanels/`, `About/` | | Phase 1; Control Panels gained icon size and clock options in Phase 4. |
 | Text Editor | `TextEditor/` | `txt` | `textEditor.ts`: `editorState`, `readText`, `saveDocument`, `confirmRevert`. |
 | Calculator | `Calculator/` | | `calculator.ts`: a pure reducer over key presses, no `eval`. Single instance. |
-| Image Viewer | `ImageViewer/` | `png`, `jpg`, `jpeg`, `gif`, `webp` | `viewerState.ts`: window data and `fileProblem`. View > Actual Size or Fit in Window. |
+| Image Viewer | `ImageViewer/` | `png`, `jpg`, `jpeg`, `gif`, `webp` | `viewerState.ts`: window data and `fileProblem`. View > Actual Size or Fit in Window. Refuses images over 4096 × 4096 (`checkImageSize`). File > Edit in Photo Editor. |
 | Terminal | `Terminal/` | | `commands.ts`: tokenizer, allowlist and commands. |
 | Music Player | `MusicPlayer/` | `mp3`, `wav`, `ogg`, `flac` | `playerState.ts`: window data, time formatting, clamping. One file per window; no playlist. |
 | Find | `Find/` | | File > Find… (⌥G). Single instance. `search.ts`: pure `searchTree` (see [Search](#search)). |
 | Keyboard Shortcuts | `Shortcuts/` | | Single instance. `shortcutList.ts` builds the list from `buildMenus` and each app's `menus`. |
+| Code Editor | `CodeEditor/` | `js`, `mjs`, `cjs`, `jsx`, `ts`, `tsx`, `json`, `css`, `html`, `htm`, `xml`, `svg`, `py`, `md`, `sh`, `yml`, `yaml` | `languages.ts`, `tokenize.ts`, `codeEditor.ts`. See [Code Editor](#code-editor). |
+| Photo Editor | `PhotoEditor/` | | Opens images from its own File > Open Photo… or Image Viewer. `adjust.ts`, `session.ts`, `photoState.ts`. See [Photo Editor](#photo-editor). |
+| Paint | `Paint/` | | Opens images from its own File > Open Picture…. `paintCore.ts`, `paintDocs.ts`, `paintFile.ts`, `paintState.ts`. See [Paint](#paint). |
 
 Each app keeps its pure logic in a plain module next to the component, so it is unit tested without the DOM, and imports its own CSS file (for example `textEditor.css`) from the component.
 
@@ -107,27 +111,59 @@ Each app keeps its pure logic in a plain module next to the component, so it is 
 
 1. Finder's `openItem` calls `registry.forFile(name)`, which picks an app by the file name's extension. If none matches, Finder shows an alert.
 2. The app's window opens with `{ fileId }` in its data.
-3. The app checks `fileId` and the node's detected `format`, because the extension proves nothing. Text Editor accepts only `text` and decodes strictly as UTF-8; Image Viewer and Music Player accept only `IMAGE_FORMATS` and `AUDIO_FORMATS`. Anything else shows a message, for example `"x.png" isn't an image this application can open.`
+3. The app checks `fileId` and the node's detected `format`, because the extension proves nothing. Text Editor and Code Editor accept only `text` and decode strictly as UTF-8; Image Viewer and Music Player accept only `IMAGE_FORMATS` and `AUDIO_FORMATS`. Anything else shows a message, for example `"x.png" isn't an image this application can open.`
 4. Text is read with `readFile`. Images and sounds go through `useFileUrl`.
+
+Paint and Photo Editor declare no `fileTypes`: Image Viewer claims image extensions, and an extension can belong to only one app. They list image files outside the Trash in their own File > Open choosers, and Image Viewer's File > Edit in Photo Editor opens the shown image there.
 
 The title of a file's window follows the file's name, so a rename in Finder shows at once.
 
 ### useFileUrl and blob URLs
 
-`useFileUrl(fileId, formats)` (`src/hooks/useFileUrl.ts`) loads a file as a `blob:` URL for `<img>` or `<audio>`:
+`useFileUrl(fileId, formats, { check? })` (`src/hooks/useFileUrl.ts`) loads a file as a `blob:` URL for `<img>` or `<audio>`:
 
 - Only files whose detected format is in `formats` are loaded. The blob's MIME type comes from `FORMAT_MIME` for that format, never from the name.
+- `check`, if given, sees the bytes before a URL exists and can refuse the file with a message. Image Viewer passes `checkImageSize`, so an image over 4096 × 4096 or with a damaged header is never decoded.
 - The URL is keyed by file id and revision, so a rename or move doesn't reload the file, but `writeFile` or a Restore does.
 - The URL is revoked when the key changes or the component unmounts. Music Player also pauses its `<audio>` when the window closes or the file changes.
 - It returns `loading`, `ready` (with `url`, `name`, `format`) or `error` with a message for the user. An image that fails to decode shows "This image is damaged."; a sound that fails shows "This sound can't be played."
+
+Paint and Photo Editor are the exception: they need pixels, not an `<img>` on screen, so `decode` in `paintFile.ts` and `decodeImage` in `PhotoEditor/session.ts` make their own blob URL (MIME type from `FORMAT_MIME`), decode it into an `<img>`, draw it on a canvas, read the pixels and revoke the URL in a `finally`, after the header has passed `imageSizeProblem`. They check the decoded size again.
 
 ### Text Editor
 
 The text lives in window data (`fileId`, `text`, `dirty`, `title`) until File > Save (⌥S). Save calls `writeFile` for an existing file, or `addFile` in Documents (Seven HD if there is no Documents folder) as "untitled.txt", "untitled 2.txt" and so on, for a new document. Save refuses text over 5 MB, a file that no longer exists, a file that isn't a text document and a file in the Trash, and keeps the text in the window. It marks the window clean only if the text didn't change while saving. Revert to Saved… asks, then reads the file again. The text is shown in a `<textarea>`, never as HTML. There is no Save As and no choice of folder.
 
+### Code Editor
+
+Code Editor shares Text Editor's state, reading, saving and Revert to Saved (`editorState`, `saveDocument`, `confirmRevert` in `TextEditor/textEditor.ts`); window data adds `language` and `wrap`. A new document is JavaScript and is saved in Documents as "untitled." plus the language's extension. The language comes from View or the file's extension (`languageForName`); it only chooses the highlighting. Code is never run, rendered or interpreted:
+
+- `tokenize.ts` is a small pure tokenizer per language that returns plain `{ type, text }` tokens. The component renders them as React text in `<span>`s inside an `aria-hidden` `<pre>`; there is no `innerHTML`. HTML and SVG appear as their source text.
+- Editing happens in a transparent `<textarea>` laid over the `<pre>`, so typing, selection, the Edit menu and screen readers work as in any text field.
+- Only the first 200 KB (`HIGHLIGHT_LIMIT`) is highlighted; the rest is shown as plain text.
+- Tab indents (two spaces, or every selected line) and Enter keeps the line's indent. Shift-Tab moves focus back; Escape, then Tab, moves focus on, so the keyboard is never trapped.
+- Export… downloads the text as shown, unsaved changes included, through `downloadBytes`.
+
+### Photo Editor
+
+Pixels are too big for window data, so each window's session (base pixels, the shown preview, Undo history) lives in `usePhotoStore` in `session.ts`, keyed by window id and dropped when the window closes. Window data holds only small, validated values (`fileId`, `title`, `dirty`, `canUndo`, `brightness`, `contrast`, `scale`, `choosing`).
+
+- Loading checks the node's format, reads the bytes, runs `imageSizeProblem`, then decodes (see above).
+- Adjustments are pure functions on RGBA pixels in `adjust.ts`: tone (brightness and contrast, -100 to 100), Grayscale, Invert, Threshold, rotate, flip, and `crop` (no UI yet). `applyChunked` runs them a few rows at a time and can be cancelled, so the page stays responsive. Slider previews wait 150 ms and a newer change cancels the old one. Jobs for one window run in order.
+- Undo Adjustment (⌥U) first resets the sliders, then steps back through up to 10 earlier versions (256 MB at most).
+- Save writes PNG and JPEG back to the file (JPEG at quality 0.92). GIF and WebP are saved as a new PNG, "… edited.png", next to the original (or in Documents if that folder is in the Trash), and the window switches to it. Export… downloads the same bytes.
+
+### Paint
+
+Paint draws one-bit pictures up to 1024 × 1024. `paintCore.ts` is pure: a `Bitmap` of 0 and 1 bytes, pencil, brush, eraser, line, rectangle, oval, flood fill, selection moves, and `rgbaToBitmap` (a 4x4 ordered dither) and `bitmapToRgba`. Fill patterns are solid black plus the desktop patterns (`paintPatterns.ts`).
+
+- Each window's picture and Undo stack (8 steps) live in `paintDocs.ts`, keyed by window id and dropped when the window closes; window data holds the tool, pattern, brush, zoom, selection, size, open panel, `fileId`, `title`, `dirty` and `canUndo`, all checked by `paintState`.
+- Open Picture… lists image files outside the Trash. The header must pass `imageSizeProblem` and be no bigger than 1024 × 1024 before decoding. A PNG is saved back in place; any other format becomes a new picture.
+- Save encodes PNG through a canvas and writes it with `writeFile`, or with `addFile` to Documents as "untitled.png" for a new picture. Export… downloads the PNG.
+
 ### Unsaved changes
 
-An app reports unsaved work through `hasUnsavedChanges(data)` in its manifest (Text Editor: `data.dirty === true`). The shell uses it in `src/shell/actions.ts`:
+An app reports unsaved work through `hasUnsavedChanges(data)` in its manifest (Text Editor, Code Editor and Paint: `data.dirty === true`; Photo Editor: `photoState(data).dirty`). The shell uses it in `src/shell/actions.ts`:
 
 - `requestClose(id)`, used by the close box and File > Close Window, closes at once if nothing is unsaved, and otherwise asks `Close "…" without saving?` with Cancel (default) and Don't Save.
 - `unsavedWindows()` lists windows with unsaved work. Restart… and Shut Down then say how many documents will lose changes and make Cancel the default button; Shut Down asks only in that case.
@@ -140,7 +176,7 @@ An app reports unsaved work through `hasUnsavedChanges(data)` in its manifest (T
 
 ### Notifications
 
-`src/core/notifications/notificationStore.ts` holds in-app notices: `notify({ message, detail? })`. Text is flattened to one line and capped (120 and 240 characters), at most three are kept (the oldest goes first), and each leaves after 5 seconds unless paused. `src/shell/Notifications/Notifications.tsx` shows them top right under the menu bar in a `role="status"` live region; hovering or focusing a notice pauses its timer, and each has a dismiss button. They are used for Back Up…, Empty Trash, Import… and Text Editor saves. The browser Notification API is never used and no permission is ever requested; a test scans the source for it.
+`src/core/notifications/notificationStore.ts` holds in-app notices: `notify({ message, detail? })`. Text is flattened to one line and capped (120 and 240 characters), at most three are kept (the oldest goes first), and each leaves after 5 seconds unless paused. `src/shell/Notifications/Notifications.tsx` shows them top right under the menu bar in a `role="status"` live region; hovering or focusing a notice pauses its timer, and each has a dismiss button. They are used for Back Up…, Empty Trash, Import… and saves in Text Editor, Code Editor, Paint and Photo Editor. The browser Notification API is never used and no permission is ever requested; a test scans the source for it.
 
 ### Clipboard and Undo
 
@@ -169,7 +205,7 @@ There is no global event bus. Parts communicate through Zustand stores (window, 
 
 ## Shell
 
-- **Menu bar** (`src/shell/MenuBar/`): `buildMenus` produces the SEVEN, File, Edit, View and Special menus from the active window and desktop selection. An app's `menus(ctx)` result is appended to File and replaces View. Items not yet implemented are shown disabled. Shortcuts are Option (Alt) plus a letter (the letters in use are listed in [DEVELOPMENT.md](DEVELOPMENT.md#add-menu-items)), matched by `findShortcut` on the physical key (`KeyA` to `KeyZ`, so digits can't be shortcuts), so they do not clash with the browser's Ctrl and Cmd shortcuts. In a text field, an Option key that types a character other than its plain letter (as on a Mac, or a dead key for accents) runs only the active app's own shortcuts (`typesCharacter`, `appMenusOf`): Option still types special characters, while Text Editor's Save ⌥S still works. No shortcut runs while an alert is open. The right side shows the current desktop ("Desktop 2", a polite live region), the clock and the active application. The clock follows the `showClock`, `clockFormat` and `showSeconds` settings through `formatClock` (`clock.ts`), a fixed "3:07 PM" or "15:07" format in local time, not the locale's; with seconds it ticks every second, otherwise every 15 seconds. The Edit menu is rebuilt when a shortcut is pressed (`withCurrentEdit`), because focus, selection and the clipboard change without a re-render; its shortcuts are shell shortcuts, so they stand aside in a text field where Option types a character. The Special menu's window and desktop items are built in `desktopMenu.ts`.
+- **Menu bar** (`src/shell/MenuBar/`): `buildMenus` produces the SEVEN, File, Edit, View and Special menus from the active window and desktop selection. An app's `menus(ctx)` result is appended to File and replaces View. Items not yet implemented are shown disabled. Shortcuts are Option (Alt) plus a letter (the letters in use are listed in [DEVELOPMENT.md](DEVELOPMENT.md#add-menu-items)), matched by `findShortcut` on the physical key (`KeyA` to `KeyZ`, so digits can't be shortcuts), so they do not clash with the browser's Ctrl and Cmd shortcuts. In a text field, an Option key that types a character other than its plain letter (as on a Mac, or a dead key for accents) runs only the active app's own shortcuts (`typesCharacter`, `appMenusOf`): Option still types special characters, while Text Editor's Save ⌥S still works. App letters are app-local: they work only while that app's window is active, so two apps may share a letter (Text Editor, Code Editor, Paint and Photo Editor all use ⌥S; Code Editor's Export… and Finder's both use ⌥E), but no app may reuse a shell File or Edit letter. No shortcut runs while an alert is open. The right side shows the current desktop ("Desktop 2", a polite live region), the clock and the active application. The clock follows the `showClock`, `clockFormat` and `showSeconds` settings through `formatClock` (`clock.ts`), a fixed "3:07 PM" or "15:07" format in local time, not the locale's; with seconds it ticks every second, otherwise every 15 seconds. The Edit menu is rebuilt when a shortcut is pressed (`withCurrentEdit`), because focus, selection and the clipboard change without a re-render; its shortcuts are shell shortcuts, so they stand aside in a text field where Option types a character. The Special menu's window and desktop items are built in `desktopMenu.ts`.
 - **Desktop** (`src/shell/Desktop/`): the fixed desktop items (Seven HD, Control Panels, About SEVEN OS, Trash), grid snapping and saved icon positions. Items with a `dropFolderId` (Seven HD and Trash) accept dragged items and move them into that folder.
 - **Window** (`src/shell/Window/Window.tsx`): title bar, close and zoom boxes, dragging and resizing. It renders the app's component inside. The close box goes through `requestClose`.
 - **Dialogs** (`src/shell/Dialogs/`): one modal alert at a time through `showAlert`. The alert's message is its accessible name and its detail the accessible description. Escape presses a button labelled Cancel; with no Cancel button a one-button alert is dismissed, and otherwise Escape does nothing, so it can never choose a destructive button. `attempt(action)` runs an action and shows any failure as an alert: an `FsError` message as written, anything else as "Something went wrong, so nothing was changed."
@@ -187,13 +223,13 @@ The font is Pixelify Sans (SIL Open Font License), bundled through @fontsource. 
 ## App boundaries
 
 - An app lives in `src/apps/<Name>/` and is described by its manifest.
-- An app keeps per-window state in its window `data`, not in module-level variables.
+- An app keeps per-window state in its window `data`, not in module-level variables. The exception is pixel data: Paint (`paintDocs.ts`) and Photo Editor (`usePhotoStore`) keep pictures and Undo history in a store keyed by window id, dropped when the window closes, because window data is for small, validated values.
 - An app adds menu items only through `menus(ctx)`, and only to File and View.
 - The window manager and shell must not contain app-specific logic, with these current exceptions in the shell: File > New Finder Window and the desktop items open Finder, File > Find… opens Find, and the Edit menu (`editActions.ts`) knows Finder's window data (`folderId`, `selected`) to cut, copy and paste items.
-- Two apps use another app's or the shell's code: Find opens results with Finder's `openItem`, and Keyboard Shortcuts builds its list from the shell's `buildMenus` and `appMenusOf`.
+- Some apps use another app's or the shell's code: Find opens results with Finder's `openItem`, Keyboard Shortcuts builds its list from the shell's `buildMenus` and `appMenusOf`, Code Editor reuses Text Editor's `textEditor.ts`, and Image Viewer opens Photo Editor by id.
 - Known coupling: the shell now depends on the filesystem store for Special > Empty Trash…, Back Up… and Restore…, the Seven HD and Trash drop targets, and drag and drop in Finder windows. This is OS-level, not app-specific, but it means shell changes can affect the filesystem.
 - Apps run in the same JavaScript context as the OS. The registry is an organisational boundary, not a security sandbox (see [SECURITY.md](../SECURITY.md)).
 
 ## Hosting
 
-The build is a static site in `dist/`. `public/_headers` sets the Content-Security-Policy and other security headers for Cloudflare Pages. `vite preview` sends the same Content-Security-Policy (read from `_headers` in `vite.config.ts`), so end-to-end tests run under it. `vite dev` does not send it. The policy allows `blob:` in `img-src` and `media-src` for Image Viewer and Music Player (see [SECURITY.md](../SECURITY.md)).
+The build is a static site in `dist/`. `public/_headers` sets the Content-Security-Policy and other security headers for Cloudflare Pages. `vite preview` sends the same Content-Security-Policy (read from `_headers` in `vite.config.ts`), so end-to-end tests run under it. `vite dev` does not send it. The policy allows `blob:` in `img-src` and `media-src` for Image Viewer and Music Player, and for Paint and Photo Editor decoding images (see [SECURITY.md](../SECURITY.md)).

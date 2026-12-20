@@ -1,0 +1,84 @@
+/* Photo Editor. The photo is content and may be in colour; the controls around it stay one-bit. */
+.s7-photo {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  background: var(--s7-white);
+}
+.s7-photo__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--s7-black);
+}
+.s7-photo__tool { min-width: 0; padding: 0 8px; }
+.s7-photo__sliders {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--s7-black);
+}
+.s7-photo__slider { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 160px; }
+.s7-photo__slider-label { min-width: 9ch; font-size: var(--s7-small); }
+.s7-photo__slider-value { min-width: 4ch; text-align: right; font-size: var(--s7-small); font-variant-numeric: tabular-nums; }
+.s7-photo__slider input {
+  flex: 1;
+  min-width: 0;
+  height: 14px;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+}
+.s7-photo__slider input::-webkit-slider-runnable-track { height: 4px; background: var(--s7-white); border: 1px solid var(--s7-black); }
+.s7-photo__slider input::-moz-range-track { height: 4px; background: var(--s7-white); border: 1px solid var(--s7-black); }
+.s7-photo__slider input::-webkit-slider-thumb {
+  appearance: none;
+  width: 9px;
+  height: 14px;
+  margin-top: -6px;
+  background: var(--s7-white);
+  border: 1px solid var(--s7-black);
+  border-radius: 0;
+}
+.s7-photo__slider input::-moz-range-thumb { width: 7px; height: 12px; background: var(--s7-white); border: 1px solid var(--s7-black); border-radius: 0; }
+
+.s7-photo__view { display: flex; flex: 1; min-height: 0; }
+.s7-photo__canvas { display: block; margin: auto; image-rendering: pixelated; }
+.s7-photo__view--fit { overflow: hidden; }
+.s7-photo__view--fit .s7-photo__canvas { width: 100%; height: 100%; object-fit: contain; }
+.s7-photo__view--actual { overflow: auto; }
+.s7-photo__view--actual .s7-photo__canvas { flex: none; }
+
+.s7-photo__status {
+  margin: 0;
+  padding: 2px 8px;
+  min-height: 1.4em;
+  border-top: 1px solid var(--s7-black);
+  font-size: var(--s7-small);
+}
+.s7-photo__message { margin: 0; padding: 16px; text-align: center; }
+
+.s7-photo__chooser {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  padding: 10px 12px;
+  box-sizing: border-box;
+  background: var(--s7-white);
+}
+.s7-photo__list {
+  flex: 1;
+  min-height: 0;
+  font: inherit;
+  background: var(--s7-white);
+  color: var(--s7-black);
+  border: 1px solid var(--s7-black);
+  border-radius: 0;
+}
+.s7-photo__list option:checked { background: var(--s7-black); color: var(--s7-white); }
+.s7-photo__chooser-buttons { display: flex; justify-content: flex-end; gap: 8px; }

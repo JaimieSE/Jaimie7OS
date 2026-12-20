@@ -108,16 +108,32 @@ Not done in Phase 4:
 - The multi-tab caveat from Phase 2 still applies.
 - PWA and offline support are still pending (see below).
 
-## Phase 5: creative apps
+## Phase 5: creative apps (implemented on this branch, not yet released)
 
-Scope: paint (one-bit, in the spirit of MacPaint), code editor with syntax highlighting, photo editor with basic adjustments.
+Scope (all implemented):
 
-Acceptance criteria:
+- Paint: one-bit pictures up to 1024 × 1024, in the spirit of the classic paint programs. Select, Pencil, Eraser, Brush (round or square, three sizes), Paint Bucket, Line, Rectangle and Oval (outlined or filled), with the desktop patterns as fill patterns. File > New Picture…, Open Picture…, Save (⌥S, as PNG), Export…, Undo Paint (⌥U, 8 steps), Invert Selection and Clear Selection; View > Actual, Double or Quadruple Size.
+- Photo Editor: PNG, JPEG, GIF and WebP photos up to 4096 × 4096. Brightness and contrast sliders, Invert, Grayscale, Threshold, Rotate Left and Right, Flip Horizontal and Vertical. File > Open Photo…, Save (⌥S), Export…, Undo Adjustment (⌥U, 10 steps within 256 MB); View > Fit in Window or Actual Size. Image Viewer's File > Edit in Photo Editor opens the shown image.
+- Code Editor: highlighting for JavaScript, TypeScript, JSON, CSS, HTML, XML (and SVG), Python, Markdown, shell scripts and YAML, chosen from the file name or View; line numbers, auto-indent, Tab to indent, Wrap Lines. File > New Code Document, Save (⌥S), Revert to Saved…, Export… (⌥E). Reading and saving are shared with Text Editor.
+- Supporting changes: image sizes read from file headers before decoding (`src/core/filesystem/imageInfo.ts`), an optional `check` for `useFileUrl`, Image Viewer refusing images over 4096 × 4096, and new icons.
 
-- Files are saved to and opened from the virtual filesystem.
-- The code editor highlights code without executing it and without `innerHTML`.
-- Large images are size-checked before decoding; the UI stays responsive.
-- Export to the host computer works through the Phase 2 export path.
+Acceptance criteria (met):
+
+- Files are saved to and opened from the virtual filesystem: Paint saves PNG through `writeFile` or `addFile`; Photo Editor writes PNG and JPEG back and saves GIF and WebP as a new "… edited.png" next to the original; Code Editor saves through Text Editor's `saveDocument`. Each app warns before closing with unsaved changes.
+- The code editor highlights code without executing it and without `innerHTML`: the tokenizer returns plain tokens, rendered as React text in `<span>`s. HTML and SVG are shown as text, never rendered.
+- Large images are size-checked before decoding: `imageSizeProblem` reads the width and height from the header and refuses anything over 4096 × 4096 or damaged, in Image Viewer, Photo Editor and Paint (which also refuses anything over 1024 × 1024). Photo adjustments run in chunks (`applyChunked`) and slider previews are debounced and cancellable, so the UI stays responsive.
+- Export to the host computer works through the Phase 2 export path: each app's Export… uses `downloadBytes` (`application/octet-stream`).
+
+Not done in Phase 5:
+
+- Photo Editor has a pure crop function (`crop`, `clampCrop` in `adjust.ts`) but no way to drag out a crop rectangle, so there is no Crop command yet.
+- Paint and Photo Editor have their own Undo (File > Undo Paint and Undo Adjustment, ⌥U), held in memory per window. The shell's Edit > Undo doesn't reach them, and there is no Redo.
+- Paint and Photo Editor don't declare `fileTypes`, because Image Viewer opens images from Finder. Open a picture from their own File > Open choosers (which list image files outside the Trash), or use Image Viewer's Edit in Photo Editor.
+- Paint is one-bit only: colour and grey images are dithered to black and white when opened. It saves only PNG; opening another format makes a new picture saved to Documents. There is no text tool, no resize and no Save As.
+- Photo Editor's Save keeps the file's format (JPEG at quality 0.92); there is no choice of format or folder.
+- Code Editor highlights the first 200 KB of a document and shows the rest as plain text. Highlighting is a hint from a simple tokenizer, not a parser; there is no find and replace, no folding and no checking. `.txt` files still open in Text Editor.
+- The multi-tab caveat from Phase 2 still applies.
+- PWA and offline support are still pending (see below).
 
 ## Phase 6: experimental
 
