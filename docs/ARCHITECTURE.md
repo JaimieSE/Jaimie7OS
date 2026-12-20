@@ -1,19 +1,19 @@
 # Architecture
 
-SEVEN OS is a single-page React app with no backend. This document describes how the code is organised (Phase 1, plus the Phase 2 filesystem, the Phase 3 apps, the Phase 4 advanced desktop and the Phase 5 creative apps on this branch) and how it is expected to grow.
+SEVEN OS is a single-page React app with no backend. This document describes how the code is organised (Phase 1, plus the Phase 2 filesystem, the Phase 3 apps, the Phase 4 advanced desktop, the Phase 5 creative apps and the Phase 6 themes, pets and wallpaper on this branch) and how it is expected to grow.
 
 ## Layout of the source
 
 | Folder | Contents |
 | --- | --- |
 | `src/core/` | OS services with no UI: app registry, window manager (with snapping and desktops), settings, persistence, the virtual filesystem and Undo, the clipboard, notifications, backup and restore, sound. |
-| `src/shell/` | The desktop UI: menu bar, desktop and icons, windows, context menu, alert dialogs, notifications, shell actions (`actions.ts`), the Edit menu (`editActions.ts`) and item drag and drop (`fileDrag.ts`). Shell components import their own CSS files (for example `Window/snap.css`, `Notifications/notifications.css`). |
+| `src/shell/` | The desktop UI: menu bar, desktop and icons (with the time-of-day wallpaper), desktop pets (`Pets/`), windows, context menu, alert dialogs, notifications, shell actions (`actions.ts`), the Edit menu (`editActions.ts`) and item drag and drop (`fileDrag.ts`). Shell components import their own CSS files (for example `Window/snap.css`, `Notifications/notifications.css`). |
 | `src/apps/` | One folder per app: component, manifest, pure logic, tests and the app's own CSS file. `src/apps/index.ts` lists every app. |
 | `src/components/ui/` | Shared controls (`Button`, `Checkbox`, `Radio`), `MenuList` and the pixel-art `Icon` set. |
-| `src/themes/system7-classic/` | The only theme: `theme.css` (custom properties, shared styles, and the Finder, Control Panels and About styles) and the desktop patterns. |
-| `src/hooks/` | Shared React hooks (`useViewport`, `useFileUrl`). |
+| `src/themes/` | `system7-classic/theme.css` (the default custom properties, shared styles, and the Finder, Control Panels and About styles) and the desktop patterns; one `theme.css` each for `seven-2000`, `aero`, `modern` and `future`, which override custom properties; `themes.test.ts`. |
+| `src/hooks/` | Shared React hooks (`useViewport`, `useFileUrl`, `useReducedMotion`). |
 
-`src/main.tsx` loads the font and theme CSS, calls `registerApps()`, then renders `App`. `App` loads settings and the filesystem, sets `data-theme` on the `<html>` element and shows the start-up screen, the desktop or the shut-down screen depending on the desktop phase.
+`src/main.tsx` loads the font and every theme's CSS, calls `registerApps()`, then renders `App`. `App` loads settings and the filesystem, sets `data-theme` on the `<html>` element and shows the start-up screen, the desktop or the shut-down screen depending on the desktop phase.
 
 ## Core services
 
@@ -59,7 +59,7 @@ Actions: `open(appId, data?)`, `close`, `closeAll`, `focus`, `move`, `resize`, `
 ### Settings and persistence
 
 - `src/core/persistence/db.ts` opens one Dexie database named `seven-os`. Version 1 has a key-value table, `kv`, read and written through `readValue` and `writeValue`. Version 2 adds the filesystem tables `nodes` (item records, indexed by `id` and `parentId`) and `contents` (file bytes by `id`), which only the filesystem store and Restore use.
-- `src/core/settings/settings.ts` defines `Settings` (theme, desktop pattern, menu blinks, sound on or off, desktop icon positions, icon size, and the menu bar clock's format, seconds and visibility) and `validateSettings`. Stored data is treated as untrusted: each field is checked and anything invalid falls back to its default.
+- `src/core/settings/settings.ts` defines `Settings` (theme, desktop pattern, menu blinks, sound on or off, desktop icon positions, icon size, the menu bar clock's format, seconds and visibility, and whether desktop pets and the time-of-day wallpaper are on) and `validateSettings`. The theme must be one of `THEME_IDS`, or it falls back to `system7-classic`. Stored data is treated as untrusted: each field is checked and anything invalid falls back to its default.
 - `src/core/settings/settingsStore.ts` loads settings at start-up and validates them again on every `update` before saving. If IndexedDB is unavailable (private browsing, blocked storage, full disk) or a write fails, `storage` becomes `'unavailable'`, settings stay in memory for the session, and Control Panels shows a note saying changes will not be kept.
 
 ### Sound
@@ -108,6 +108,8 @@ The virtual filesystem lives in `src/core/filesystem/` and never refers to files
 Each app keeps its pure logic in a plain module next to the component, so it is unit tested without the DOM, and imports its own CSS file (for example `textEditor.css`) from the component.
 
 ### How files open
+
+Opening a folder that already has a Finder window brings that window to the front, switching to its desktop if needed, rather than opening a second one.
 
 1. Finder's `openItem` calls `registry.forFile(name)`, which picks an app by the file name's extension. If none matches, Finder shows an alert.
 2. The app's window opens with `{ fileId }` in its data.
@@ -206,17 +208,30 @@ There is no global event bus. Parts communicate through Zustand stores (window, 
 ## Shell
 
 - **Menu bar** (`src/shell/MenuBar/`): `buildMenus` produces the SEVEN, File, Edit, View and Special menus from the active window and desktop selection. An app's `menus(ctx)` result is appended to File and replaces View. Items not yet implemented are shown disabled. Shortcuts are Option (Alt) plus a letter (the letters in use are listed in [DEVELOPMENT.md](DEVELOPMENT.md#add-menu-items)), matched by `findShortcut` on the physical key (`KeyA` to `KeyZ`, so digits can't be shortcuts), so they do not clash with the browser's Ctrl and Cmd shortcuts. In a text field, an Option key that types a character other than its plain letter (as on a Mac, or a dead key for accents) runs only the active app's own shortcuts (`typesCharacter`, `appMenusOf`): Option still types special characters, while Text Editor's Save ⌥S still works. App letters are app-local: they work only while that app's window is active, so two apps may share a letter (Text Editor, Code Editor, Paint and Photo Editor all use ⌥S; Code Editor's Export… and Finder's both use ⌥E), but no app may reuse a shell File or Edit letter. No shortcut runs while an alert is open. The right side shows the current desktop ("Desktop 2", a polite live region), the clock and the active application. The clock follows the `showClock`, `clockFormat` and `showSeconds` settings through `formatClock` (`clock.ts`), a fixed "3:07 PM" or "15:07" format in local time, not the locale's; with seconds it ticks every second, otherwise every 15 seconds. The Edit menu is rebuilt when a shortcut is pressed (`withCurrentEdit`), because focus, selection and the clipboard change without a re-render; its shortcuts are shell shortcuts, so they stand aside in a text field where Option types a character. The Special menu's window and desktop items are built in `desktopMenu.ts`.
-- **Desktop** (`src/shell/Desktop/`): the fixed desktop items (Seven HD, Control Panels, About SEVEN OS, Trash), grid snapping and saved icon positions. Items with a `dropFolderId` (Seven HD and Trash) accept dragged items and move them into that folder.
+- **Desktop** (`src/shell/Desktop/`): the fixed desktop items (Seven HD, Control Panels, About SEVEN OS, Trash), grid snapping and saved icon positions, the desktop pattern or time-of-day wallpaper, and the desktop pets (see [Motion](#motion-pets-and-wallpaper)). Items with a `dropFolderId` (Seven HD and Trash) accept dragged items and move them into that folder.
 - **Window** (`src/shell/Window/Window.tsx`): title bar, close and zoom boxes, dragging and resizing. It renders the app's component inside. The close box goes through `requestClose`.
 - **Dialogs** (`src/shell/Dialogs/`): one modal alert at a time through `showAlert`. The alert's message is its accessible name and its detail the accessible description. Escape presses a button labelled Cancel; with no Cancel button a one-button alert is dismissed, and otherwise Escape does nothing, so it can never choose a destructive button. `attempt(action)` runs an action and shows any failure as an alert: an `FsError` message as written, anything else as "Something went wrong, so nothing was changed."
 - **Actions** (`src/shell/actions.ts`): open app, open selected icon, clean up desktop, restart, shut down, `requestClose` and `unsavedWindows`, Empty Trash… (with confirmation), Back Up… and Restore… (with confirmation).
+- **Menus and context menu**: `MenuList` (`src/components/ui/`) blinks a chosen item the number of times set in Control Panels, then runs it; closing the menu mid-blink cancels it. The context menu (`src/shell/ContextMenu/`) is placed at the pointer, moved up to fit the screen but never above the menu bar.
 - **Drag and drop** (`src/shell/fileDrag.ts`): `dragItemProps` and `dropIntoProps` move items between folders using a private drag type, so drops from outside the browser are ignored.
 
 ## Theme architecture
 
-The theme is selected by the `data-theme` attribute on `<html>`. `src/themes/system7-classic/theme.css` defines colours, font, text sizes and bar heights as CSS custom properties under `[data-theme='system7-classic']`; the component rules use those properties. Desktop patterns are 14 8x8 one-bit bitmaps in `patterns.ts`, drawn as SVG data URLs. The icon size setting picks 32px or 16px icons for the desktop and Finder's icon view; desktop icon grid spacing comes from `ICON_METRICS` in `src/shell/Desktop/desktopItems.ts`, so dragging, snapping and Clean Up follow the chosen size.
+The theme is selected by the `data-theme` attribute on `<html>`, which `App` sets from the `theme` setting, so a change applies at once with no reload. The setting has already been through `validateSettings`, so only an id from `THEME_IDS` ever reaches the attribute. Themes: `system7-classic` (System 7 Classic, the default), `seven-2000` (SEVEN OS 2000), `aero` (Aero), `modern` (Modern) and `future` (Future); `THEME_LABELS` holds the names shown in Control Panels.
 
-Only `system7-classic` exists. `validateSettings` always returns it, whatever is stored. Future themes are listed in [ROADMAP.md](ROADMAP.md) (Phase 6); see [DEVELOPMENT.md](DEVELOPMENT.md#add-a-future-theme) for how one would be added.
+- `src/themes/system7-classic/theme.css` holds every shared component rule. Its custom properties are declared under `:root, [data-theme='system7-classic']`, so they are also the defaults before `data-theme` is set. Besides colour, font, text sizes and bar heights there are semantic tokens the rules use instead of raw black and white: lines (`--s7-line`, `--s7-control-line`), focus and selection (`--s7-focus`, `--s7-accent`, `--s7-hilite`, `--s7-hilite-ink`), icons (`--s7-icon-ink`, `--s7-icon-paper`), the screen, menu bar and menus, the desktop (`--s7-desktop`, `--s7-desktop-lift`, label colours), windows and title bars (background, line, radius, shadow, stripes, title font and alignment), and controls (heights, radii, button background and default ring). `--s7-black` is the ink and `--s7-white` the paper, whatever colour a theme gives them.
+- Each other theme is one file, `src/themes/<id>/theme.css`, imported by `main.tsx`. It overrides custom properties under `[data-theme='<id>']`, and may add a few rules, every one scoped with that selector. `themes.test.ts` checks this, and that no stylesheet loads anything from elsewhere.
+- `--s7-menubar-h` stays 20px in every theme, because `MENU_BAR_HEIGHT` in `src/core/windows/geometry.ts` (used by `clampRect`, the context menu and the pets) assumes it.
+- In the non-classic themes the one-bit desktop pattern (or the wallpaper) is recoloured rather than hidden: the desktop's background is multiplied onto `--s7-desktop`, and a `.s7-desktop::before` layer of `--s7-desktop-lift` with `mix-blend-mode: lighten` turns the black pixels into that colour.
+
+Desktop patterns are 14 8x8 one-bit bitmaps in `patterns.ts`, drawn as SVG data URLs. The icon size setting picks 32px or 16px icons for the desktop and Finder's icon view; desktop icon grid spacing comes from `ICON_METRICS` in `src/shell/Desktop/desktopItems.ts`, so dragging, snapping and Clean Up follow the chosen size. See [DEVELOPMENT.md](DEVELOPMENT.md#add-a-theme) for how to add a theme.
+
+## Motion: pets and wallpaper
+
+`useReducedMotion` (`src/hooks/useReducedMotion.ts`) follows `prefers-reduced-motion: reduce` live; a browser without `matchMedia` counts as reduced. Both moving extras are off by default, are turned on in Control Panels > Desktop extras, and keep still under reduced motion.
+
+- **Desktop pets** (`src/shell/Pets/`): `petLogic.ts` is pure (no DOM, no timers, randomness passed in): `initialPet`, `stepPet` (walks along the bottom of the desktop, turns at the edges, sits and sleeps; bad input gives a sensible pet, and one step is at most 100 ms so a slow frame can't make it jump) and `sittingPet`. `sprites.ts` holds the original 16x16 one-bit cat frames, drawn at 2x as SVG paths in fixed black and white so it shows on any desktop. `DesktopPets` is rendered inside the desktop after the icons and below the windows, is `aria-hidden` and has `pointer-events: none`. Its `requestAnimationFrame` loop pauses while the tab is hidden and stops when the setting is turned off; with reduced motion there is no loop and the pet sits still.
+- **Time-of-day wallpaper** (`src/shell/Desktop/wallpaper.ts`): pure functions. The phases are fixed times, so no location is needed: night before 05:00, dawn 05:00 to 07:00, day 07:00 to 18:00, dusk 18:00 to 20:00, then night. `wallpaperFor(date)` gives the scene for a minute (an invalid date gives noon); `wallpaperCss` draws it as a one-bit SVG `data:` URL, with sky bands and hills shaded by an 8x8 Bayer ordered dither, built only from numbers. `Desktop.tsx` uses it in place of the pattern while the setting is on, redrawing once a minute on a timer that is cleared when the setting goes off or the desktop unmounts. A 2-second fade between minutes is added only when motion is allowed.
 
 The font is Pixelify Sans (SIL Open Font License), bundled through @fontsource. Vite's `assetsInlineLimit` is `0` so fonts are emitted as files rather than `data:` URLs, which keeps the Content-Security-Policy's `font-src 'self'` working.
 

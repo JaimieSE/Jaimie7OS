@@ -13,7 +13,15 @@ const fs = () => useFsStore.getState();
 /** Folders open in a new Finder window, as in System 7. Files open in the app registered for their extension. */
 export function openItem(node: FsNode, view: unknown) {
   if (node.kind === 'folder') {
-    useWindowStore.getState().open('finder', { folderId: node.id, view });
+    const store = useWindowStore.getState();
+    // As in System 7, an open folder comes to the front instead of opening twice.
+    const existing = store.windows.find((w) => w.appId === 'finder' && w.data.folderId === node.id);
+    if (existing) {
+      if (existing.desktop !== store.currentDesktop) store.switchDesktop(existing.desktop);
+      store.focus(existing.id);
+      return;
+    }
+    store.open('finder', { folderId: node.id, view });
     return;
   }
   const app = registry.forFile(node.name);

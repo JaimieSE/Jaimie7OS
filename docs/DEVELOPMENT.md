@@ -158,7 +158,7 @@ For news that needs no answer ("Backup saved."), use `notify({ message, detail? 
 - Use native elements (`button`, `input`, `label`, `fieldset`) so keyboard use and screen readers work. Add `aria-label` where there is no visible text.
 - Render user and stored content as text. `dangerouslySetInnerHTML`, `innerHTML`, `eval` and `new Function` are banned by ESLint.
 - New icons go in the `ICONS` table in `src/components/ui/icons.tsx` as 16 rows of 16 characters: `#` black, `.` white, space transparent. Draw them yourself; do not copy Apple artwork.
-- Style with the theme's custom properties, not hard-coded colours. Shared component styles go in `theme.css`; app-only styles go in the app's own CSS file, and a new shell component imports its own CSS file too (for example `src/shell/Notifications/notifications.css`).
+- Style with the theme's custom properties, not hard-coded colours. Prefer the semantic ones (`--s7-line` for borders, `--s7-hilite` and `--s7-hilite-ink` for selection, `--s7-focus`, `--s7-window-bg`) over `--s7-black` and `--s7-white`, so every theme can restyle the component. Shared component styles go in `theme.css`; app-only styles go in the app's own CSS file, and a new shell component imports its own CSS file too (for example `src/shell/Notifications/notifications.css`).
 
 ## Extend OS services
 
@@ -178,20 +178,32 @@ For news that needs no answer ("Backup saved."), use `notify({ message, detail? 
 4. Add unit tests for the plan function (including missing ids, Seven HD and the Trash, name clashes, malformed and boundary input) and a store test with `fake-indexeddb` showing that a failed write leaves the tree unchanged.
 5. If you add a field to `FsNode`, update `validateNode` in `tree.ts` so stored data and backups are checked, and consider whether the backup format version must change.
 
-## Add a future theme
+## Add a theme
 
-Only `system7-classic` exists. To add another (for example the Phase 6 themes):
+1. Create `src/themes/<theme-id>/theme.css`. Override the custom properties declared in `src/themes/system7-classic/theme.css` under `[data-theme='<theme-id>']` (copy the token block as a starting point and change what you need). Shared component rules use only those properties, so most of a theme is tokens.
+2. Scope every rule in the file with `[data-theme='<theme-id>']`, including any extra rules for a few components. Never change the shared rules for one theme.
+3. Keep `--s7-menubar-h` at 20px: `MENU_BAR_HEIGHT` in `src/core/windows/geometry.ts` depends on it.
+4. Add the id to `ThemeId`, `THEME_IDS` and `THEME_LABELS` in `src/core/settings/settings.ts`. `validateSettings` then accepts it, and Control Panels lists it in the Theme radio group with its label.
+5. Import the file in `src/main.tsx`: `import './themes/<theme-id>/theme.css';`.
+6. Use only bundled Pixelify Sans or a system font stack (`system-ui, sans-serif`, `ui-monospace, monospace`), and no images or fonts from elsewhere: no `@import`, no `url()` other than `data:`. Draw any artwork yourself. Text and controls must meet WCAG AA contrast (4.5:1 for text, including disabled text); note the ratio next to the colour.
+7. Run `src/themes/themes.test.ts`. It fails if a theme has no stylesheet, `main.tsx` doesn't import it, a rule in a non-classic theme isn't scoped to that theme, or any stylesheet loads something from elsewhere. Check the theme by eye in Control Panels, including Finder, alerts, menus and the desktop pattern.
 
-1. Create `src/themes/<theme-id>/theme.css` and scope its custom properties under `[data-theme='<theme-id>']`.
-2. Add the id to `ThemeId` in `src/core/settings/settings.ts` and update `validateSettings`, which currently always returns `system7-classic`.
-3. Import the CSS in `src/main.tsx` and add a theme choice to Control Panels.
-4. Component rules in `system7-classic/theme.css` are currently global; move shared rules or scope them per theme so the new theme can change them.
-5. Use only original or properly licensed fonts and artwork. Keep `font-src 'self'` working by bundling fonts.
+System 7 Classic stays one-bit black and white with Pixelify Sans; the other themes are original styles of their own and may use colour, gradients and soft shadows.
+
+## Motion
+
+Anything that animates (a loop, a transition, a timer that changes what is shown) must:
+
+- Respect `prefers-reduced-motion`: read `useReducedMotion()` from `src/hooks/useReducedMotion.ts` and keep still when it is true, with no animation loop at all. For CSS transitions, also put them inside `@media (prefers-reduced-motion: no-preference)`.
+- Be something the user can turn off, through a setting validated in `validateSettings`, and off by default if it is decorative.
+- Stop its loop or timer when turned off or unmounted, and pause `requestAnimationFrame` loops while the tab is hidden.
+- Stay out of the way: decorative layers are `aria-hidden` and `pointer-events: none`.
+- Keep its logic pure and testable, with time and randomness passed in, as `petLogic.ts` and `wallpaper.ts` do.
 
 ## Tests
 
 - Unit and component tests sit next to the code as `*.test.ts` or `*.test.tsx` under `src/`. They run in jsdom with `fake-indexeddb` available; the setup file is `src/test-setup.ts`.
-- Test pure functions directly (`geometry`, `snap`, `path`, `resolve`, `settings`, `clock`, the filesystem `plan…` functions including `planCopy`, `validateTree`, `detectFormat`, `parseBackup`, and `imageInfo`, and app modules such as `calculator.ts`, `commands.ts`, `textEditor.ts`, `search.ts`, `tokenize.ts`, `codeEditor.ts`, `adjust.ts`, `paintCore.ts` and `paintState.ts`) and stores through their actions (`windowStore`, `settingsStore`, `useFsStore`, `useClipboardStore`, `useUndoStore`, `useNotificationStore`, `registry`).
+- Test pure functions directly (`geometry`, `snap`, `path`, `resolve`, `settings`, `clock`, the filesystem `plan…` functions including `planCopy`, `validateTree`, `detectFormat`, `parseBackup`, `imageInfo`, `petLogic` and `wallpaper`, and app modules such as `calculator.ts`, `commands.ts`, `textEditor.ts`, `search.ts`, `tokenize.ts`, `codeEditor.ts`, `adjust.ts`, `paintCore.ts` and `paintState.ts`) and stores through their actions (`windowStore`, `settingsStore`, `useFsStore`, `useClipboardStore`, `useUndoStore`, `useNotificationStore`, `registry`).
 - Component tests use React Testing Library. Query by role and accessible name rather than class names.
 - End-to-end tests go in `tests/e2e/` and run against a production build served by `vite preview` with the production Content-Security-Policy, at 1280x800.
 - Every new app needs at least: a manifest registration test, a component test for its main interaction, and an end-to-end test that opens it from the menu bar or desktop.

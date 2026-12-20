@@ -2,7 +2,7 @@
 .s7-shortcuts { height: 100%; overflow: auto; padding: 6px 10px 10px; box-sizing: border-box; font-size: var(--s7-small); background: var(--s7-white); scrollbar-color: var(--s7-black) var(--s7-white); }
 .s7-shortcuts__intro { margin: 0 0 6px; }
 .s7-shortcuts__table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
-.s7-shortcuts__table caption { text-align: left; font-weight: 700; padding: 2px 0; border-bottom: 2px solid var(--s7-black); }
-.s7-shortcuts__table th { text-align: left; font-weight: 400; padding: 1px 6px 1px 0; border-bottom: 1px solid var(--s7-black); }
+.s7-shortcuts__table caption { text-align: left; font-weight: 700; padding: 2px 0; border-bottom: 2px solid var(--s7-line); }
+.s7-shortcuts__table th { text-align: left; font-weight: 400; padding: 1px 6px 1px 0; border-bottom: 1px solid var(--s7-line); }
 .s7-shortcuts__table td { padding: 1px 6px 1px 0; white-space: nowrap; }
 .s7-shortcuts__keys { width: 3em; }

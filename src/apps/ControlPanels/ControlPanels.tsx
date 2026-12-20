@@ -1,3 +1,4 @@
+import { THEME_IDS, THEME_LABELS } from '../../core/settings/settings';
 import { useSettingsStore } from '../../core/settings/settingsStore';
 import { beep } from '../../core/sound';
 import { Button, Checkbox, Radio } from '../../components/ui/controls';
@@ -9,6 +10,15 @@ export function ControlPanels() {
   return (
     <div className="s7-panels">
       <fieldset className="s7-group">
+        <legend>Theme</legend>
+        <div className="s7-row" role="radiogroup" aria-label="Theme">
+          {THEME_IDS.map((id) => (
+            <Radio key={id} name="theme" label={THEME_LABELS[id]} checked={settings.theme === id} onChange={() => update({ theme: id })} />
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset className="s7-group">
         <legend>Desktop pattern</legend>
         <div className="s7-patterns" role="radiogroup" aria-label="Desktop pattern">
           {PATTERN_IDS.map((id) => (
@@ -19,6 +29,15 @@ export function ControlPanels() {
             </label>
           ))}
         </div>
+      </fieldset>
+
+      <fieldset className="s7-group">
+        <legend>Desktop extras</legend>
+        <div className="s7-row">
+          <Checkbox label="Desktop pets" checked={settings.desktopPets} onChange={(e) => update({ desktopPets: e.target.checked })} />
+          <Checkbox label="Wallpaper changes with the time of day" checked={settings.dynamicWallpaper} onChange={(e) => update({ dynamicWallpaper: e.target.checked })} />
+        </div>
+        <p className="s7-panels__note">Nothing moves if your computer is set to reduce motion.</p>
       </fieldset>
 
       <fieldset className="s7-group">

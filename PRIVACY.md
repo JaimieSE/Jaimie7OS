@@ -6,13 +6,15 @@ SEVEN OS is local-first. It runs entirely in your browser and has no server of i
 
 SEVEN OS stores data in your browser's IndexedDB, in a database named `seven-os`:
 
-- Settings (table `kv`): desktop pattern, menu blinking, whether alert sounds are on, positions of desktop icons, icon size, and the menu bar clock's options (shown or hidden, 12- or 24-hour, seconds).
+- Settings (table `kv`): theme, desktop pattern, menu blinking, whether alert sounds are on, positions of desktop icons, icon size, the menu bar clock's options (shown or hidden, 12- or 24-hour, seconds), and whether desktop pets and the time-of-day wallpaper are on.
 - Files and folders (table `nodes`): each item's name, kind, size, detected format, the folder it is in, creation and modification dates, and for items in the Trash the folder they came from.
 - File contents (table `contents`): the bytes of every file you import or save in Text Editor, Code Editor, Paint or Photo Editor, including files in the Trash until you empty it.
 
 Text Editor, Code Editor, Paint and Photo Editor save documents, pictures and photos as ordinary files in the same `nodes` and `contents` tables; nothing else is added. Text, pictures and photo changes you haven't saved, Paint's and Photo Editor's Undo history, open windows and which desktop they are on, the Terminal's current folder, output and command history, Find's search, notifications, the Edit menu's clipboard and the list of changes Undo can reverse are kept only in memory and are gone when you close the window or the tab. Text you Cut or Copy with the Edit menu is also put on your computer's clipboard, where other programs can read it; SEVEN OS never reads your computer's clipboard.
 
 A fresh disk starts with a System Folder, a Documents folder and a welcome note.
+
+The time-of-day wallpaper reads only your computer's clock. It uses fixed times for dawn, day, dusk and night, so it never asks for or uses your location. Where the desktop pet is and what it is doing is kept only in memory.
 
 ## Import, export and backup
 

@@ -1,11 +1,13 @@
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { registerApps } from '..';
+import { App } from '../../App';
 import { readValue } from '../../core/persistence/db';
-import { DEFAULT_SETTINGS } from '../../core/settings/settings';
+import { DEFAULT_SETTINGS, THEME_IDS, THEME_LABELS } from '../../core/settings/settings';
 import { useSettingsStore } from '../../core/settings/settingsStore';
 import { useWindowStore } from '../../core/windows/windowStore';
 import { Desktop } from '../../shell/Desktop/Desktop';
+import { useDesktopStore } from '../../shell/Desktop/desktopStore';
 import { MenuBar } from '../../shell/MenuBar/MenuBar';
 import { ControlPanels } from './ControlPanels';
 
@@ -21,7 +23,10 @@ beforeEach(async () => {
   useSettingsStore.getState().update(DEFAULT_SETTINGS);
 });
 
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  delete document.documentElement.dataset.theme;
+});
 
 describe('Control Panels customisation', () => {
   it('changes every new setting from the keyboard-reachable controls and saves it', async () => {
@@ -57,6 +62,46 @@ describe('Control Panels customisation', () => {
     const group = screen.getByRole('radiogroup', { name: 'Desktop pattern' });
     expect(within(group).getAllByRole('radio').length).toBeGreaterThanOrEqual(14);
     expect(within(group).getByRole('radio', { name: 'Gray' })).toBeChecked();
+  });
+});
+
+describe('theme', () => {
+  it('lists every theme, with System 7 Classic chosen', () => {
+    render(<ControlPanels />);
+    const group = screen.getByRole('radiogroup', { name: 'Theme' });
+    expect(within(group).getAllByRole('radio')).toHaveLength(THEME_IDS.length);
+    for (const id of THEME_IDS) expect(within(group).getByRole('radio', { name: THEME_LABELS[id] })).toBeInTheDocument();
+    expect(within(group).getByRole('radio', { name: 'System 7 Classic' })).toBeChecked();
+  });
+
+  it('switches the theme on <html> at once, without a reload, and saves it', async () => {
+    const user = userEvent.setup();
+    useDesktopStore.setState({ phase: 'starting' });
+    render(<App />);
+    expect(await screen.findByRole('menubar')).toBeInTheDocument();
+    expect(document.documentElement.dataset.theme).toBe('system7-classic');
+    act(() => void useWindowStore.getState().open('control-panels'));
+    const group = await screen.findByRole('radiogroup', { name: 'Theme' });
+
+    for (const id of [...THEME_IDS.slice(1), 'system7-classic' as const]) {
+      await user.click(within(group).getByRole('radio', { name: THEME_LABELS[id] }));
+      expect(settings().theme).toBe(id);
+      expect(document.documentElement.dataset.theme).toBe(id);
+      expect(within(group).getByRole('radio', { name: THEME_LABELS[id] })).toBeChecked();
+    }
+    // The Control Panels window stayed open throughout: nothing reloaded.
+    expect(screen.getByRole('region', { name: 'Control Panels' })).toBeInTheDocument();
+
+    await user.click(within(group).getByRole('radio', { name: 'Future' }));
+    await vi.waitFor(async () => expect(await saved()).toMatchObject({ theme: 'future' }));
+  });
+
+  it('works from the keyboard: arrow keys move between themes', async () => {
+    const user = userEvent.setup();
+    render(<ControlPanels />);
+    screen.getByRole('radio', { name: 'System 7 Classic' }).focus();
+    await user.keyboard('{ArrowRight}');
+    expect(settings().theme).toBe('seven-2000');
   });
 });
 

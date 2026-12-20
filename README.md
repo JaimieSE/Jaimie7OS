@@ -2,7 +2,7 @@
 
 SEVEN OS is a desktop environment that runs in a web browser, inspired by the look and feel of Macintosh System 7. It is local-first: everything it stores stays in your browser, and it makes no network calls of its own.
 
-The version in `package.json` is still 0.1.0. Phase 1, the desktop foundation, is done. Phase 2 (the virtual filesystem), Phase 3 (the apps), Phase 4 (the advanced desktop) and Phase 5 (the creative apps) are implemented on this branch but not yet released.
+The version in `package.json` is still 0.1.0. Phase 1, the desktop foundation, is done. Phase 2 (the virtual filesystem), Phase 3 (the apps), Phase 4 (the advanced desktop), Phase 5 (the creative apps) and Phase 6 (themes, desktop pets and a time-of-day wallpaper) are implemented on this branch but not yet released.
 
 ## Features
 
@@ -54,6 +54,14 @@ Phase 5 adds three creative apps:
 
 Each saves into the SEVEN OS disk with File > Save (Option+S) and exports to your computer with File > Export…. Images that are too big are refused before they are loaded.
 
+Phase 6 adds, in Control Panels:
+
+- Themes: System 7 Classic, SEVEN OS 2000, Aero, Modern and Future. The theme changes at once, with no reload. The desktop pattern takes on each theme's colours.
+- Desktop pets: a small black-and-white cat that walks along the bottom of the desktop, sits and naps. It never gets in the way of clicks.
+- A wallpaper that changes with the time of day: a black-and-white scene with the sun or moon moving across the sky, from your computer's clock.
+
+Pets and the wallpaper are off until you turn them on, and nothing moves if your computer is set to reduce motion.
+
 There are no accounts, analytics, telemetry or backend.
 
 ## Screenshots
@@ -95,7 +103,7 @@ Before running `npm run e2e` for the first time you may need to install a browse
 3. Apps: text editor, calculator, image viewer, a terminal limited to the virtual filesystem, music player (implemented on this branch).
 4. Advanced desktop: shortcuts, window snapping, multiple desktops, search, notifications, clipboard (implemented on this branch).
 5. Creative apps: paint, code editor, photo editor (implemented on this branch).
-6. Experimental: further themes, desktop pets, dynamic wallpaper.
+6. Experimental: themes, desktop pets, a time-of-day wallpaper (implemented on this branch).
 
 Offline support (PWA) and Cloudflare Pages deployment are also planned. See [docs/ROADMAP.md](docs/ROADMAP.md).
 

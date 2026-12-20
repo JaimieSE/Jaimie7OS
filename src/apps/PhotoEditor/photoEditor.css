@@ -11,7 +11,7 @@
   flex-wrap: wrap;
   gap: 4px;
   padding: 6px 8px;
-  border-bottom: 1px solid var(--s7-black);
+  border-bottom: 1px solid var(--s7-line);
 }
 .s7-photo__tool { min-width: 0; padding: 0 8px; }
 .s7-photo__sliders {
@@ -19,7 +19,7 @@
   flex-wrap: wrap;
   gap: 4px 16px;
   padding: 4px 8px;
-  border-bottom: 1px solid var(--s7-black);
+  border-bottom: 1px solid var(--s7-line);
 }
 .s7-photo__slider { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 160px; }
 .s7-photo__slider-label { min-width: 9ch; font-size: var(--s7-small); }
@@ -32,18 +32,18 @@
   appearance: none;
   background: transparent;
 }
-.s7-photo__slider input::-webkit-slider-runnable-track { height: 4px; background: var(--s7-white); border: 1px solid var(--s7-black); }
-.s7-photo__slider input::-moz-range-track { height: 4px; background: var(--s7-white); border: 1px solid var(--s7-black); }
+.s7-photo__slider input::-webkit-slider-runnable-track { height: 4px; background: var(--s7-white); border: 1px solid var(--s7-line); }
+.s7-photo__slider input::-moz-range-track { height: 4px; background: var(--s7-white); border: 1px solid var(--s7-line); }
 .s7-photo__slider input::-webkit-slider-thumb {
   appearance: none;
   width: 9px;
   height: 14px;
   margin-top: -6px;
   background: var(--s7-white);
-  border: 1px solid var(--s7-black);
+  border: 1px solid var(--s7-line);
   border-radius: 0;
 }
-.s7-photo__slider input::-moz-range-thumb { width: 7px; height: 12px; background: var(--s7-white); border: 1px solid var(--s7-black); border-radius: 0; }
+.s7-photo__slider input::-moz-range-thumb { width: 7px; height: 12px; background: var(--s7-white); border: 1px solid var(--s7-line); border-radius: 0; }
 
 .s7-photo__view { display: flex; flex: 1; min-height: 0; }
 .s7-photo__canvas { display: block; margin: auto; image-rendering: pixelated; }
@@ -56,7 +56,7 @@
   margin: 0;
   padding: 2px 8px;
   min-height: 1.4em;
-  border-top: 1px solid var(--s7-black);
+  border-top: 1px solid var(--s7-line);
   font-size: var(--s7-small);
 }
 .s7-photo__message { margin: 0; padding: 16px; text-align: center; }
@@ -75,10 +75,10 @@
   flex: 1;
   min-height: 0;
   font: inherit;
-  background: var(--s7-white);
+  background: var(--s7-field-bg);
   color: var(--s7-black);
-  border: 1px solid var(--s7-black);
+  border: 1px solid var(--s7-control-line);
   border-radius: 0;
 }
-.s7-photo__list option:checked { background: var(--s7-black); color: var(--s7-white); }
+.s7-photo__list option:checked { background: var(--s7-hilite); color: var(--s7-hilite-ink); }
 .s7-photo__chooser-buttons { display: flex; justify-content: flex-end; gap: 8px; }

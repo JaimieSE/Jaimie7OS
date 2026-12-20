@@ -13,7 +13,8 @@ SEVEN OS is a Macintosh System 7-inspired, local-first desktop that runs in the 
 - The window manager (`core/windows/windowStore.ts`) is app-agnostic. Per-window app state goes in the window's `data`. Window rectangles always go through `clampRect`.
 - Apps add menu items only through `manifest.menus(ctx)` (File and View).
 - Communication is through typed Zustand stores. There is no event bus; do not add one without a concrete cross-app need.
-- Theme is `data-theme` on `<html>` plus CSS custom properties. Only `system7-classic` exists.
+- Theme is `data-theme` on `<html>` plus CSS custom properties. Themes: `system7-classic` (default and fallback), `seven-2000`, `aero`, `modern`, `future`. Each non-classic theme is one `src/themes/<id>/theme.css` that overrides tokens, with every rule scoped to `[data-theme='<id>']`; ids live in `THEME_IDS` in `core/settings/settings.ts`. `--s7-menubar-h` stays 20px (`MENU_BAR_HEIGHT`).
+- Anything animated respects `prefers-reduced-motion` through `useReducedMotion` (no loop when it is on) and can be turned off in settings. Desktop pets and the time-of-day wallpaper are off by default.
 - Keep pure logic in plain functions so it is unit-testable.
 - Stay inside the current roadmap phase. Show planned features as disabled menu items rather than half-building them.
 - Each app and each new shell component imports its own CSS file (`src/apps/<Name>/<name>.css`, `src/shell/<Part>/<part>.css`); `theme.css` is for custom properties and shared styles.
@@ -21,7 +22,7 @@ SEVEN OS is a Macintosh System 7-inspired, local-first desktop that runs in the 
 
 ## Filesystem and apps
 
-- Phases 2 to 5 are implemented on this branch; Phase 5 (creative apps: Paint, Photo Editor, Code Editor) is done and Phase 6 (experimental) is next.
+- Phases 2 to 6 are implemented on this branch; Phase 6 (experimental: themes, desktop pets, time-of-day wallpaper) is done. There is no Phase 7: next are the cross-cutting items in `docs/ROADMAP.md` (PWA and offline support, Cloudflare Pages deployment with the owner's approval).
 - `core/filesystem/tree.ts` holds pure `plan…` functions that return a `Change` or throw an `FsError` (a message for the user). `fsStore.ts` writes each change in one transaction, serialized with `exclusive()`, and updates `tree` only after the write succeeds. Never set `tree` directly.
 - Items are addressed by id (`ROOT`, `TRASH`, or a UUID). Names go through `checkName`; they are unique per folder, ignoring case.
 - File bytes are untrusted: format is detected from content, imports are limited to 5 MB, downloads are `application/octet-stream`. Apps open files through manifest `fileTypes`, get `{ fileId }`, check the node's detected `format`, then read text with `readFile` or load images and sounds with `useFileUrl` (blob URLs, revoked for you). Save with `writeFile` / `addFile`.
@@ -35,8 +36,9 @@ SEVEN OS is a Macintosh System 7-inspired, local-first desktop that runs in the 
 
 ## Design rules
 
-- Look like System 7: one-bit black and white, 1px borders, pixel icons, square-cornered windows with striped title bars, rounded screen corners. No soft gradients, blurred shadows, colour, rounded cards or modern SaaS styling (hard 1px drop shadows and dither patterns are fine).
-- No Apple fonts, icons, artwork, logos or names. The disk is "Seven HD". Icons are original 16x16 pixel art in `src/components/ui/icons.tsx`. Font is Pixelify Sans via @fontsource.
+- System 7 Classic looks like System 7: one-bit black and white, 1px borders, pixel icons, square-cornered windows with striped title bars, rounded screen corners. No soft gradients, blurred shadows, colour, rounded cards or modern SaaS styling there (hard 1px drop shadows and dither patterns are fine).
+- The other themes are original styles. They use only bundled Pixelify Sans or system font stacks, no remote fonts or images, and meet WCAG AA contrast. Pets and the wallpaper stay original one-bit pixel art.
+- In every theme: no Apple fonts, icons, artwork, logos or names. The disk is "Seven HD". Icons are original 16x16 pixel art in `src/components/ui/icons.tsx`. System 7 Classic's font is Pixelify Sans via @fontsource.
 - Copy is short, plain and in the System 7 voice ("This folder can't be found.").
 - Keyboard shortcuts are Option (Alt) + letter, never Ctrl/Cmd; digits can't be shortcuts. Shell letters work everywhere: N, O, W, G (File), Z, X, C, V (Edit). App letters only work in that app, so apps may share one but never a shell letter: F, R, T, Y, I, E (Finder), S (Text Editor, Code Editor, Paint, Photo Editor), E (Code Editor Export), U (Paint and Photo Editor Undo). `src/shell/MenuBar/shortcuts.test.ts` checks for clashes.
 - In alerts, Escape presses only a button labelled "Cancel" (or dismisses a one-button alert). Give every destructive confirmation a Cancel button.

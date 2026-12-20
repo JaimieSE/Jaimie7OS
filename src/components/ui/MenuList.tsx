@@ -19,6 +19,12 @@ export function MenuList({ items, label, onClose, onNavigate }: Props) {
   const [flashOn, setFlashOn] = useState(false);
   const ref = useRef<HTMLUListElement>(null);
 
+  // A menu closed mid-blink (a click outside) must not run the item later.
+  const blinkTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+  useEffect(() => () => {
+    if (blinkTimer.current !== null) clearInterval(blinkTimer.current);
+  }, []);
+
   useEffect(() => {
     ref.current?.querySelector<HTMLElement>('[role^="menuitem"]:not([aria-disabled="true"])')?.focus();
   }, []);
@@ -38,10 +44,12 @@ export function MenuList({ items, label, onClose, onNavigate }: Props) {
       setFlashOn(step % 2 === 1);
       if (step >= blinks * 2) {
         clearInterval(timer);
+        blinkTimer.current = null;
         onClose();
         item.action?.();
       }
     }, BLINK_MS);
+    blinkTimer.current = timer;
   }
 
   function onKeyDown(e: KeyboardEvent) {

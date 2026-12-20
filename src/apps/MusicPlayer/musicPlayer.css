@@ -23,12 +23,12 @@
 .s7-player__slider::-webkit-slider-runnable-track {
   height: 4px;
   background: var(--s7-white);
-  border: 1px solid var(--s7-black);
+  border: 1px solid var(--s7-line);
 }
 .s7-player__slider::-moz-range-track {
   height: 4px;
   background: var(--s7-white);
-  border: 1px solid var(--s7-black);
+  border: 1px solid var(--s7-line);
 }
 .s7-player__slider::-webkit-slider-thumb {
   appearance: none;
@@ -36,14 +36,14 @@
   height: 14px;
   margin-top: -6px;
   background: var(--s7-white);
-  border: 1px solid var(--s7-black);
+  border: 1px solid var(--s7-line);
   border-radius: 0;
 }
 .s7-player__slider::-moz-range-thumb {
   width: 7px;
   height: 12px;
   background: var(--s7-white);
-  border: 1px solid var(--s7-black);
+  border: 1px solid var(--s7-line);
   border-radius: 0;
 }
 .s7-player__slider:disabled::-webkit-slider-thumb { border-color: var(--s7-disabled); }

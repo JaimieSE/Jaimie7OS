@@ -26,21 +26,28 @@ Follow `CLAUDE.md` for the rules. This skill is a working checklist; `docs/` has
   - `notifications/notificationStore.ts`: `notify()`.
   - `backup.ts`: Back Up and Restore (`parseBackup`, `restoreBackup`).
   - `sound.ts`: generated alert beep.
-- `src/shell/`: MenuBar (`menus.ts` builds menus, `findShortcut`, `typesCharacter`; `desktopMenu.ts`; `clock.ts`), Desktop, Window, ContextMenu, Dialogs (`showAlert`, `attempt`), Notifications, `actions.ts` (`requestClose`, `unsavedWindows`), `editActions.ts` (Edit menu), `fileDrag.ts`.
-- `src/hooks/`: `useViewport`, `useFileUrl` (blob URLs for images and sounds; optional `{ check }` sees the bytes first).
+- `src/shell/`: MenuBar (`menus.ts` builds menus, `findShortcut`, `typesCharacter`; `desktopMenu.ts`; `clock.ts`), Desktop (`wallpaper.ts`: pure time-of-day scene as a one-bit SVG data URL), Pets (`petLogic.ts` pure, `sprites.ts`, `DesktopPets`), Window, ContextMenu, Dialogs (`showAlert`, `attempt`), Notifications, `actions.ts` (`requestClose`, `unsavedWindows`), `editActions.ts` (Edit menu), `fileDrag.ts`.
+- `src/hooks/`: `useViewport`, `useFileUrl` (blob URLs for images and sounds; optional `{ check }` sees the bytes first), `useReducedMotion`.
 - `src/apps/<Name>/`: component, `manifest.ts`, a pure logic module, tests and its own CSS file; listed in `APPS` in `src/apps/index.ts`. Apps: Finder, Control Panels, About, Text Editor, Calculator, Image Viewer, Terminal, Music Player, Find, Keyboard Shortcuts, Code Editor, Photo Editor, Paint. Paint and Photo Editor keep pixels and Undo in a store keyed by window id (`paintDocs.ts`, `usePhotoStore`), not in window data.
 - `src/components/ui/`: `Button`, `Checkbox`, `Radio`, `MenuList`, `Icon`.
-- `src/themes/system7-classic/`: `theme.css`, `patterns.ts`.
+- `src/themes/`: `system7-classic/theme.css` (default tokens under `:root, [data-theme='system7-classic']` and all shared rules), `patterns.ts`; `seven-2000`, `aero`, `modern`, `future` each a `theme.css` of token overrides scoped to `[data-theme='<id>']`; `themes.test.ts`.
 - Communication is through typed Zustand stores. No event bus.
 
 ## System 7 design conventions
 
-- One-bit black and white. Use the theme's custom properties (`--s7-black`, `--s7-white`, `--s7-disabled`, ...), never ad-hoc colours.
+- These apply to System 7 Classic. The other themes are original styles: bundled Pixelify Sans or system font stacks only, no remote fonts or images, WCAG AA contrast.
+- One-bit black and white. Use the theme's custom properties, preferring semantic ones (`--s7-line`, `--s7-hilite`, `--s7-hilite-ink`, `--s7-focus`, `--s7-window-bg`, `--s7-disabled`, ...) over `--s7-black` and `--s7-white`; never ad-hoc colours.
 - 1px black borders, square windows with striped active title bars, close box left, zoom box right, grow box bottom right.
 - Pixelify Sans only. Hard 1px drop shadows and dither patterns are fine; no soft gradients, blurred shadows, colour, rounded cards or SaaS styling.
 - Icons: 16x16 strings in `icons.tsx` (`#` black, `.` white, space transparent), drawn originally. No Apple assets, names or logos; the disk is "Seven HD".
 - CSS classes use the `s7-` prefix with BEM-style `__element` and `--modifier`. App and shell component styles go in the component's own CSS file, imported by it; `theme.css` is for custom properties and shared styles.
 - Copy is short and plain, in the System 7 voice. Menu items that open a dialog end with an ellipsis.
+
+## Themes and motion
+
+- Add a theme: `src/themes/<id>/theme.css` overriding tokens, every rule scoped with `[data-theme='<id>']`; add the id to `ThemeId`, `THEME_IDS` and `THEME_LABELS` in `settings.ts`; import it in `main.tsx`; run `themes.test.ts`. Keep `--s7-menubar-h` at 20px (`MENU_BAR_HEIGHT`).
+- `data-theme` is set by `App` from the validated setting; an unknown theme falls back to `system7-classic`.
+- Anything animated: check `useReducedMotion()` and keep still (no loop) when it is true, put CSS transitions in `@media (prefers-reduced-motion: no-preference)`, make it a setting that can be turned off, stop timers and loops on unmount, pause rAF while the tab is hidden, and keep decorative layers `aria-hidden` with `pointer-events: none`.
 
 ## App conventions
 
@@ -63,7 +70,7 @@ Follow `CLAUDE.md` for the rules. This skill is a working checklist; `docs/` has
 
 ## Filesystem interfaces
 
-- Phases 2 to 5 are implemented on this branch; Phase 5 (creative apps) is done and Phase 6 (experimental) is next. The filesystem is in IndexedDB.
+- Phases 2 to 6 are implemented on this branch; Phase 6 (experimental: themes, pets, wallpaper) is done. Next are the cross-cutting items in `docs/ROADMAP.md` (PWA and offline support, deployment with the owner's approval). The filesystem is in IndexedDB.
 - Add an operation as a pure `plan…` function in `tree.ts` (returns a `Change` or throws `FsError`) plus a `useFsStore` method that commits it; test both.
 - Each change is one transaction, serialized with `exclusive()`; `tree` updates only after the write succeeds. With `status: 'unavailable'` it works in memory and leaves stored data alone.
 - Items are addressed by id. Names go through `checkName` (unique per folder, ignoring case). Paths, where used, go through `parsePath`.
@@ -95,7 +102,7 @@ Follow `CLAUDE.md` for the rules. This skill is a working checklist; `docs/` has
 
 - Treat IndexedDB contents, window `data`, imported files and terminal input as untrusted. Validate on load and before write; fall back to defaults.
 - Render as text. `dangerouslySetInnerHTML`, `innerHTML`, `eval`, `new Function` are lint errors; do not disable the rules.
-- Do not weaken the CSP in `public/_headers` (Phase 3 added only `blob:` to `img-src` and `media-src`). Create object URLs only through `useFileUrl`; the one exception is decoding into a canvas (Paint `decode`, Photo Editor `decodeImage`), which size-checks first and revokes the URL in a `finally`. Code Editor never runs or renders code. Keep fonts and assets same-origin (`assetsInlineLimit: 0`).
+- Do not weaken the CSP in `public/_headers` (Phase 3 added only `blob:` to `img-src` and `media-src`). Create object URLs only through `useFileUrl`; the one exception is decoding into a canvas (Paint `decode`, Photo Editor `decodeImage`), which size-checks first and revokes the URL in a `finally`. Code Editor never runs or renders code. Keep fonts and assets same-origin (`assetsInlineLimit: 0`); themes load no remote fonts or images.
 - Apps are not sandboxed; review any app code as if it were core code.
 - Handle IndexedDB failure by working in memory and telling the user.
 

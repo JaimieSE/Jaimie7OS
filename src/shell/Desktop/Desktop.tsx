@@ -1,6 +1,8 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import { DesktopPets } from '../Pets/DesktopPets';
 import { useSettingsStore } from '../../core/settings/settingsStore';
 import { selectActiveWindow, useWindowStore } from '../../core/windows/windowStore';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { useViewport } from '../../hooks/useViewport';
 import { patternCss } from '../../themes/system7-classic/patterns';
 import { desktopContextItems, openItem } from '../actions';
@@ -8,10 +10,37 @@ import { Window } from '../Window/Window';
 import { clampIcon, defaultPosition, DESKTOP_ITEMS, snapPosition } from './desktopItems';
 import { DesktopIcon } from './DesktopIcon';
 import { useDesktopStore } from './desktopStore';
+import { msToNextMinute, wallpaperCss, wallpaperFor } from './wallpaper';
+import './wallpaper.css';
+
+const currentMinute = () => Math.floor(Date.now() / 60_000);
+const noMinute = () => 0;
+const noSubscription = () => () => {};
+
+/** Wakes once at the start of each minute, while subscribed. */
+function subscribeMinute(onChange: () => void): () => void {
+  let timer: ReturnType<typeof setTimeout>;
+  const arm = () => {
+    timer = setTimeout(() => {
+      onChange();
+      arm();
+    }, msToNextMinute(new Date()));
+  };
+  arm();
+  return () => clearTimeout(timer);
+}
+
+/** The time-of-day wallpaper as a CSS background, redrawn each minute; null when turned off. */
+function useWallpaper(enabled: boolean): string | null {
+  const minute = useSyncExternalStore(enabled ? subscribeMinute : noSubscription, enabled ? currentMinute : noMinute);
+  return useMemo(() => (enabled ? wallpaperCss(wallpaperFor(new Date(minute * 60_000))) : null), [enabled, minute]);
+}
 
 export function Desktop() {
   const vp = useViewport();
   const pattern = useSettingsStore((s) => s.settings.desktopPattern);
+  const wallpaper = useWallpaper(useSettingsStore((s) => s.settings.dynamicWallpaper));
+  const reducedMotion = useReducedMotion();
   const positions = useSettingsStore((s) => s.settings.iconPositions);
   const iconSize = useSettingsStore((s) => s.settings.iconSize);
   const update = useSettingsStore((s) => s.update);
@@ -24,8 +53,8 @@ export function Desktop() {
 
   return (
     <main
-      className="s7-desktop"
-      style={{ backgroundImage: patternCss(pattern) }}
+      className={wallpaper ? `s7-desktop s7-desktop--wallpaper${reducedMotion ? '' : ' s7-desktop--wallpaper-fade'}` : 's7-desktop'}
+      style={{ backgroundImage: wallpaper ?? patternCss(pattern) }}
       aria-label="Desktop"
       onPointerDown={(e) => e.target === e.currentTarget && select(null)}
       onContextMenu={(e) => {
@@ -51,6 +80,7 @@ export function Desktop() {
           />
         );
       })}
+      <DesktopPets />
       {windows.filter((w) => w.desktop === currentDesktop).map((w) => (
         <Window key={w.id} win={w} active={w.id === activeId} />
       ))}

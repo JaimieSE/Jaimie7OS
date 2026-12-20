@@ -135,19 +135,33 @@ Not done in Phase 5:
 - The multi-tab caveat from Phase 2 still applies.
 - PWA and offline support are still pending (see below).
 
-## Phase 6: experimental
+## Phase 6: experimental (implemented on this branch, not yet released)
 
-Scope:
+Scope (all implemented):
 
-- Themes: SEVEN OS 2000, Aero, Modern, Future, each selectable in Control Panels alongside System 7 classic.
-- Desktop pets.
-- Dynamic wallpaper.
+- Themes: SEVEN OS 2000, Aero, Modern and Future, chosen in Control Panels > Theme alongside System 7 Classic. Each is one stylesheet, `src/themes/<id>/theme.css`, that overrides the shared custom properties under `[data-theme='<id>']`, plus a few rules scoped the same way.
+- Desktop pets: one original one-bit cat that walks along the bottom of the desktop, sits and sleeps (Control Panels > Desktop extras > Desktop pets, off by default).
+- Dynamic wallpaper: a one-bit dithered scene of sky, sun or moon and hills that follows the time of day (Control Panels > Desktop extras > Wallpaper changes with the time of day, off by default).
+- Supporting changes: semantic custom properties in the classic `theme.css` (`--s7-line`, `--s7-hilite`, `--s7-window-bg` and others) so every theme can restyle the shared rules; `useReducedMotion` (`src/hooks/useReducedMotion.ts`); Control Panels' window is 680 pixels high.
+- Fixes from review: a menu closed mid-blink no longer runs its item later (`MenuList.tsx` clears the blink timer); opening a folder that is already open brings its Finder window to the front, switching desktop if needed (`openItem` in `finderActions.ts`); a long context menu starts below the menu bar instead of off the top of the screen (`ContextMenu.tsx`).
 
-Acceptance criteria:
+Acceptance criteria (met):
 
-- Themes switch through `data-theme` and CSS custom properties without reloading, and use only original or properly licensed fonts and artwork.
-- Theme choice is validated like other settings and falls back to System 7 classic.
-- Pets and wallpaper can be turned off and respect `prefers-reduced-motion`.
+- Themes switch through `data-theme` and CSS custom properties without reloading: `App` sets `data-theme` on `<html>` from the theme setting, and `ControlPanels.test.tsx` and `tests/e2e/themes.spec.ts` switch through every theme with the Control Panels window still open, then reload and find the choice kept. Themes use only bundled Pixelify Sans or the system font stack (`system-ui`), and no images or fonts from elsewhere: `src/themes/themes.test.ts` checks that each theme has a stylesheet imported by `main.tsx`, that each non-classic theme styles only `[data-theme='<id>']`, and that no stylesheet uses `@import`, a non-`data:` `url()` or a remote address.
+- Theme choice is validated like other settings and falls back to System 7 Classic: `validateSettings` accepts only an id in `THEME_IDS`; `settings.test.ts` and an e2e test check that an unknown stored theme starts System 7 Classic.
+- Pets and wallpaper can be turned off and respect `prefers-reduced-motion`: both are Control Panels checkboxes, off by default. Turning the pet off removes it and stops its animation loop; with reduced motion it sits still with no loop at all. Turning the wallpaper off restores the pattern at once and stops its timer; it fades between minutes only when motion is allowed. Unit, component and e2e tests (`petLogic.test.ts`, `DesktopPets.test.tsx`, `wallpaper.test.ts`, `Desktop.test.tsx`, `pets.spec.ts`, `wallpaper.spec.ts`) check each of these.
+
+Not done in Phase 6:
+
+- The wallpaper follows fixed times, not real sunrise and sunset: night until 05:00, dawn until 07:00, day until 18:00, dusk until 20:00. No location is used.
+- There is one pet, a cat, and nothing else to choose. It walks only along the bottom of the desktop and doesn't react to the pointer or to windows.
+- Themes change colours, frames, controls and fonts, not icons: the pixel art is the same in every theme (Future only recolours it). Desktop patterns and the wallpaper stay one-bit art, recoloured by blend modes in the non-classic themes.
+- Themes keep the 20-pixel menu bar (`--s7-menubar-h`), because window geometry (`MENU_BAR_HEIGHT`) depends on it.
+- System 7 Classic's disabled grey (`#808080` on white) is 3.95:1, below the 4.5:1 AA level for text; it is kept for the classic look. The other themes' disabled text meets 4.5:1.
+- The multi-tab caveat from Phase 2 still applies.
+- PWA and offline support are still pending (see below).
+
+There is no Phase 7. What remains is the cross-cutting work below: PWA and offline support, and deployment to Cloudflare Pages (which needs the owner's approval).
 
 ## Cross-cutting items
 

@@ -1,0 +1,118 @@
+/*
+ * Modern: flat and light, with generous spacing, rounded corners, subtle shadows and the
+ * system's own font. Only custom properties and a few rules scoped to this theme.
+ */
+[data-theme='modern'] {
+  --s7-black: #1f2328;
+  --s7-white: #fff;
+  --s7-disabled: #6b7280; /* 4.8:1 on white */
+  --s7-font: system-ui, sans-serif;
+  --s7-font-smoothing: auto;
+  --s7-screen-radius: 0;
+
+  --s7-line: #e1e4e8;
+  --s7-control-line: #8c929b; /* 3.2:1 on white, for control edges */
+  --s7-focus: #2563eb;
+  --s7-accent: #2563eb;
+  --s7-hilite: #2563eb; /* white text on it: 5.2:1 */
+  --s7-hilite-ink: #fff;
+
+  --s7-screen-bg: #eef1f5;
+  --s7-menubar-bg: rgb(255 255 255 / 0.96);
+  --s7-menubar-line: #e1e4e8;
+  --s7-menu-bg: #fff;
+  --s7-menu-radius: 8px;
+  --s7-menu-shadow: 0 8px 24px rgb(15 23 42 / 0.12), 0 1px 3px rgb(15 23 42 / 0.08);
+  --s7-menu-separator: linear-gradient(#e1e4e8, #e1e4e8) 10px 0 / calc(100% - 20px) 1px no-repeat;
+  --s7-menu-item-h: 26px;
+
+  --s7-desktop: #e9edf2;
+  --s7-desktop-lift: #dbe1e8;
+  --s7-desktop-label-bg: transparent;
+  --s7-desktop-label-ink: #1f2328;
+
+  --s7-window-bg: #fff;
+  --s7-window-line: #d6dae0;
+  --s7-window-radius: 10px;
+  --s7-window-shadow: 0 10px 30px rgb(15 23 42 / 0.12), 0 1px 3px rgb(15 23 42 / 0.08);
+  --s7-titlebar-h: 30px;
+  --s7-titlebar-bg: #f6f7f9;
+  --s7-titlebar-bg-inactive: #fbfbfc;
+  --s7-titlebar-line: #e1e4e8;
+  --s7-titlebar-ink: #1f2328;
+  --s7-titlebar-ink-inactive: #5f6670; /* 5.6:1 */
+  --s7-titlebar-stripes: none;
+  --s7-title-bg: transparent;
+  --s7-scroll-track: transparent;
+  --s7-scroll-thumb: #c9ced6;
+  --s7-popup-shadow: 0 8px 24px rgb(15 23 42 / 0.12), 0 1px 3px rgb(15 23 42 / 0.08);
+
+  --s7-field-bg: #fff;
+  --s7-control-h: 28px;
+  --s7-control-radius: 6px;
+  --s7-button-bg: #fff;
+  --s7-button-shadow: 0 1px 2px rgb(15 23 42 / 0.06);
+  --s7-button-default-ring: none;
+  --s7-group-radius: 8px;
+  --s7-alert-shadow: 0 16px 40px rgb(15 23 42 / 0.18), 0 1px 3px rgb(15 23 42 / 0.08);
+}
+
+[data-theme='modern'] .s7-window { overflow: hidden; }
+[data-theme='modern'] .s7-window__title { font-weight: 600; }
+
+/* Round, quiet title-bar buttons on the right: zoom, then close. */
+[data-theme='modern'] .s7-window__box {
+  top: 7px; width: 16px; height: 16px; border-radius: 50%;
+  background: #e4e7eb; border: 0; box-shadow: none;
+}
+[data-theme='modern'] .s7-window:not(.s7-window--active) .s7-window__box { visibility: visible; }
+[data-theme='modern'] .s7-window__box:hover { background: #d3d7dd; }
+[data-theme='modern'] .s7-window__box:active { background: #bfc5cd; }
+[data-theme='modern'] .s7-window__close { left: auto; right: 10px; }
+[data-theme='modern'] .s7-window__zoom { right: 32px; }
+[data-theme='modern'] .s7-window__close::before {
+  content: ''; position: absolute; inset: 4px;
+  background:
+    linear-gradient(45deg, transparent calc(50% - 0.75px), #4b5563 calc(50% - 0.75px) calc(50% + 0.75px), transparent calc(50% + 0.75px)),
+    linear-gradient(-45deg, transparent calc(50% - 0.75px), #4b5563 calc(50% - 0.75px) calc(50% + 0.75px), transparent calc(50% + 0.75px));
+}
+[data-theme='modern'] .s7-window__zoom::after { left: 4px; top: 4px; width: 8px; height: 8px; border: 1.5px solid #4b5563; border-radius: 2px; }
+[data-theme='modern'] .s7-window__grow { background: transparent; border: 0; }
+[data-theme='modern'] .s7-window__grow::before { left: 3px; top: 3px; width: 9px; height: 9px; border: solid #9aa1ab; border-width: 0 2px 2px 0; background: none; border-radius: 0 0 3px 0; }
+[data-theme='modern'] .s7-window__grow::after { display: none; }
+
+/* Menu bar and menus */
+[data-theme='modern'] .s7-menubar { padding: 0 10px; }
+[data-theme='modern'] .s7-menubar__title { margin: 1px 0; height: calc(var(--s7-menubar-h) - 3px); padding: 0 10px; border-radius: 4px; }
+[data-theme='modern'] .s7-menu { top: calc(var(--s7-menubar-h) + 2px); padding: 5px; }
+[data-theme='modern'] .s7-menu__item { padding-right: 12px; border-radius: 5px; }
+[data-theme='modern'] .s7-menu__separator { margin: 5px 0; }
+
+/* Controls */
+[data-theme='modern'] .s7-button { padding: 0 14px; }
+[data-theme='modern'] .s7-button:hover:not(:disabled) { background: #f3f4f6; }
+[data-theme='modern'] .s7-button:active:not(:disabled) { background: #e5e7eb; color: var(--s7-black); }
+[data-theme='modern'] .s7-button--default { margin: 0; background: var(--s7-accent); border-color: var(--s7-accent); color: #fff; }
+[data-theme='modern'] .s7-button--default:hover:not(:disabled) { background: #1d4ed8; }
+[data-theme='modern'] .s7-button--default:active:not(:disabled) { background: #1e40af; color: #fff; }
+[data-theme='modern'] .s7-checkbox, [data-theme='modern'] .s7-radio { width: 15px; height: 15px; }
+[data-theme='modern'] .s7-checkbox { border-radius: 4px; }
+[data-theme='modern'] .s7-checkbox:checked {
+  border-color: var(--s7-accent);
+  background:
+    linear-gradient(45deg, transparent 0 30%, #fff 30% 42%, transparent 42%) 2px 3px / 6px 7px no-repeat,
+    linear-gradient(-45deg, transparent 0 40%, #fff 40% 52%, transparent 52%) 5px 1px / 7px 10px no-repeat,
+    var(--s7-accent);
+}
+[data-theme='modern'] .s7-radio:checked { border-color: var(--s7-accent); box-shadow: inset 0 0 0 3px #fff; }
+[data-theme='modern'] .s7-group { padding: 10px 14px 14px; margin-bottom: 14px; }
+[data-theme='modern'] .s7-group legend { font-weight: 600; }
+[data-theme='modern'] .s7-row { gap: 10px 18px; }
+[data-theme='modern'] .s7-panels { padding: 14px 16px; }
+[data-theme='modern'] .s7-alert { padding: 20px 20px 14px; }
+[data-theme='modern'] .s7-alert__icon { border-radius: 50%; border-color: var(--s7-accent); color: var(--s7-accent); }
+[data-theme='modern'] .s7-desktop-icon__label { border-radius: 4px; padding: 0 4px; }
+[data-theme='modern'] .s7-finder__name { border-radius: 4px; }
+[data-theme='modern'] .s7-finder__info { box-shadow: none; margin-bottom: 0; padding: 4px 10px; }
+[data-theme='modern'] .s7-notification, [data-theme='modern'] .s7-splash, [data-theme='modern'] .s7-paint__sheet { border-radius: 8px; }
+[data-theme='modern'] .s7-find__input, [data-theme='modern'] .s7-terminal__input, [data-theme='modern'] .s7-finder__rename { border-radius: 4px; }

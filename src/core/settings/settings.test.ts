@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS, validateSettings } from './settings';
+import { DEFAULT_SETTINGS, THEME_IDS, validateSettings } from './settings';
 
 describe('validateSettings', () => {
   it.each([undefined, null, 42, 'x', [], { desktopPattern: 7 }])('falls back to defaults for %j', (raw) => {
@@ -8,6 +8,21 @@ describe('validateSettings', () => {
   it('keeps valid fields and drops invalid ones', () => {
     const s = validateSettings({ desktopPattern: 'bricks', menuBlinks: 9, soundEnabled: 'yes', theme: 'evil' });
     expect(s).toEqual({ ...DEFAULT_SETTINGS, desktopPattern: 'bricks' });
+  });
+
+  it.each(THEME_IDS)('keeps the %s theme', (theme) => {
+    expect(validateSettings({ theme }).theme).toBe(theme);
+  });
+
+  it.each(['', 'System7-Classic', 'aero ', '__proto__', 'constructor', 7, null, ['aero']])('falls back to System 7 classic for theme %j', (theme) => {
+    expect(validateSettings({ theme }).theme).toBe('system7-classic');
+  });
+
+  it('keeps pets and dynamic wallpaper only as booleans, off by default', () => {
+    expect(DEFAULT_SETTINGS.desktopPets).toBe(false);
+    expect(DEFAULT_SETTINGS.dynamicWallpaper).toBe(false);
+    expect(validateSettings({ desktopPets: true, dynamicWallpaper: true })).toMatchObject({ desktopPets: true, dynamicWallpaper: true });
+    expect(validateSettings({ desktopPets: 'true', dynamicWallpaper: 1 })).toMatchObject({ desktopPets: false, dynamicWallpaper: false });
   });
 
   it('filters icon positions', () => {

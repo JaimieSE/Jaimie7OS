@@ -7,10 +7,10 @@
   color: var(--s7-black); background: var(--s7-white);
   scrollbar-color: var(--s7-black) var(--s7-white);
 }
-.s7-editor__text::selection { background: var(--s7-black); color: var(--s7-white); }
+.s7-editor__text::selection { background: var(--s7-hilite); color: var(--s7-hilite-ink); }
 .s7-editor__status {
   flex: none; height: 16px; margin: 0; padding: 0 6px;
   font-size: var(--s7-small); line-height: 16px;
-  border-top: 1px solid var(--s7-black); background: var(--s7-white);
+  border-top: 1px solid var(--s7-line); background: var(--s7-white);
 }
 .s7-editor__message { margin: 24px; text-align: center; }

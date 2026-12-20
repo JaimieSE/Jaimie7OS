@@ -1,0 +1,94 @@
+/*
+ * Future: dark and high-contrast, with cyan lines that glow, magenta selection and monospace
+ * headings. Only custom properties and a few rules scoped to this theme.
+ * Ink and paper swap: --s7-black is the light text and --s7-white the dark background.
+ */
+[data-theme='future'] {
+  --s7-cyan: #22d3ee;
+  --s7-magenta: #ff3ea5;
+  --s7-glow: 0 0 0 1px rgb(34 211 238 / 0.2), 0 0 14px rgb(34 211 238 / 0.35);
+  --s7-mono: ui-monospace, 'DejaVu Sans Mono', 'Liberation Mono', monospace;
+
+  --s7-black: #e6f1ff;
+  --s7-white: #0a0e17;
+  --s7-disabled: #7d8aa0; /* 5.5:1 on the dark background */
+  --s7-font: system-ui, sans-serif;
+  --s7-title-font: var(--s7-mono);
+  --s7-font-smoothing: auto;
+  --s7-screen-radius: 0;
+
+  --s7-line: #1d5866;
+  --s7-control-line: #3aa7bd;
+  --s7-focus: var(--s7-cyan);
+  --s7-accent: var(--s7-cyan);
+  --s7-hilite: var(--s7-magenta); /* dark text on it: 5.9:1 */
+  --s7-hilite-ink: #0a0e17;
+  --s7-icon-ink: var(--s7-cyan);
+  --s7-icon-paper: #0a0e17;
+
+  --s7-screen-edge: #000;
+  --s7-screen-bg: #05070d;
+  --s7-menubar-bg: #070a12;
+  --s7-menubar-ink: #e6f1ff;
+  --s7-menubar-line: var(--s7-cyan);
+  --s7-menu-bg: #0d1320;
+  --s7-menu-radius: 3px;
+  --s7-menu-shadow: var(--s7-glow);
+  --s7-menu-separator: linear-gradient(to right, transparent, var(--s7-line) 15% 85%, transparent);
+  --s7-menu-item-h: 22px;
+
+  --s7-desktop: #111b30;
+  --s7-desktop-lift: #0b1322;
+  --s7-desktop-label-bg: rgb(5 7 13 / 0.7);
+  --s7-desktop-label-ink: #e6f1ff;
+
+  --s7-window-bg: #0a0e17;
+  --s7-window-line: var(--s7-cyan);
+  --s7-window-radius: 4px;
+  --s7-window-shadow: var(--s7-glow);
+  --s7-titlebar-h: 24px;
+  --s7-titlebar-bg: #0f1626;
+  --s7-titlebar-bg-inactive: #0c111d;
+  --s7-titlebar-line: var(--s7-line);
+  --s7-titlebar-ink: var(--s7-cyan);
+  --s7-titlebar-ink-inactive: #8a97ab;
+  /* Faint scan lines behind the title. */
+  --s7-titlebar-stripes: repeating-linear-gradient(to bottom, rgb(34 211 238 / 0.16) 0 1px, transparent 1px 3px);
+  --s7-title-bg: #0f1626;
+  --s7-scroll-track: #0a0e17;
+  --s7-scroll-thumb: #1d5866;
+  --s7-popup-shadow: var(--s7-glow);
+
+  --s7-field-bg: #05070d;
+  --s7-control-h: 24px;
+  --s7-control-radius: 3px;
+  --s7-button-bg: #0d1320;
+  --s7-button-shadow: none;
+  --s7-button-default-ring: 0 0 0 1px var(--s7-cyan), 0 0 10px rgb(34 211 238 / 0.45);
+  --s7-group-radius: 3px;
+  --s7-alert-shadow: 0 0 0 1px var(--s7-magenta), 0 0 22px rgb(255 62 165 / 0.35);
+}
+
+[data-theme='future'] .s7-window { overflow: hidden; }
+[data-theme='future'] .s7-window:not(.s7-window--active) { border-color: var(--s7-line); box-shadow: none; }
+[data-theme='future'] .s7-window--active .s7-window__titlebar { border-bottom-color: var(--s7-magenta); }
+[data-theme='future'] .s7-window__title { letter-spacing: 0.06em; text-transform: uppercase; font-size: var(--s7-small); text-shadow: 0 0 6px rgb(34 211 238 / 0.6); }
+[data-theme='future'] .s7-window__box { top: 5px; background: transparent; border-color: var(--s7-cyan); box-shadow: none; border-radius: 2px; }
+[data-theme='future'] .s7-window__box:hover { box-shadow: 0 0 6px var(--s7-cyan); }
+[data-theme='future'] .s7-window__box:active { background: var(--s7-cyan); }
+[data-theme='future'] .s7-window__zoom::after { border-color: var(--s7-cyan); }
+[data-theme='future'] .s7-window__grow { background: transparent; border: 0; }
+[data-theme='future'] .s7-window__grow::before, [data-theme='future'] .s7-window__grow::after { background: transparent; border-color: var(--s7-line); }
+
+[data-theme='future'] .s7-menubar { box-shadow: 0 0 10px rgb(34 211 238 / 0.35); font-family: var(--s7-mono); }
+[data-theme='future'] .s7-menu { border-color: var(--s7-cyan); padding: 3px 0; }
+[data-theme='future'] .s7-menu__item:hover:not([aria-disabled]), [data-theme='future'] .s7-menu__item:focus-visible,
+[data-theme='future'] .s7-menu__item--hilite { box-shadow: 0 0 10px rgb(255 62 165 / 0.5); }
+
+[data-theme='future'] .s7-button { color: var(--s7-cyan); }
+[data-theme='future'] .s7-button:hover:not(:disabled) { box-shadow: 0 0 8px rgb(34 211 238 / 0.45); }
+[data-theme='future'] .s7-button:disabled { color: var(--s7-disabled); border-color: var(--s7-line); }
+[data-theme='future'] .s7-button--default { margin: 2px; }
+[data-theme='future'] .s7-group legend, [data-theme='future'] .s7-alert__message, [data-theme='future'] .s7-about__name { font-family: var(--s7-mono); color: var(--s7-cyan); }
+[data-theme='future'] .s7-alert__icon { border-color: var(--s7-magenta); color: var(--s7-magenta); }
+[data-theme='future'] .s7-desktop-icon__label { border-radius: 2px; }

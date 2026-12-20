@@ -15,14 +15,14 @@
 .s7-terminal__prompt {
   display: flex; align-items: center; gap: 6px;
   padding: 2px 6px;
-  border-top: 1px solid var(--s7-black);
+  border-top: 1px solid var(--s7-line);
 }
 .s7-terminal__prompt > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 50%; }
 .s7-terminal__input {
   flex: 1; min-width: 0;
   padding: 1px 3px;
-  border: 1px solid var(--s7-black); border-radius: 0;
-  background: var(--s7-white); color: var(--s7-black);
+  border: 1px solid var(--s7-control-line); border-radius: 0;
+  background: var(--s7-field-bg); color: var(--s7-black);
   outline: none;
 }
-.s7-terminal__input:focus-visible { outline: 1px dotted var(--s7-black); outline-offset: 1px; }
+.s7-terminal__input:focus-visible { outline: 1px dotted var(--s7-focus); outline-offset: 1px; }

@@ -7,6 +7,7 @@ import { ROOT } from '../core/filesystem/tree';
 import { db } from '../core/persistence/db';
 import { DEFAULT_SETTINGS } from '../core/settings/settings';
 import { useSettingsStore } from '../core/settings/settingsStore';
+import { MENU_BAR_HEIGHT } from '../core/windows/geometry';
 import { selectActiveWindow, useWindowStore } from '../core/windows/windowStore';
 import { ContextMenu } from './ContextMenu/ContextMenu';
 import { Desktop } from './Desktop/Desktop';
@@ -83,6 +84,33 @@ describe('menu bar', () => {
     await user.click(screen.getByRole('menuitem', { name: 'About SEVEN OS…' }));
     expect(appIds()).toEqual([]);
     await waitFor(() => expect(appIds()).toEqual(['about']));
+  });
+
+  it("doesn't run an item when its menu is closed mid-blink", async () => {
+    useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS, menuBlinks: 3 } });
+    const user = userEvent.setup();
+    render(<Shell />);
+    await user.pointer({ keys: '[MouseRight]', target: icon('about') });
+    await user.click(within(screen.getByRole('menu', { name: 'Context menu' })).getByRole('menuitem', { name: 'Open' }));
+    fireEvent.pointerDown(screen.getByRole('main', { name: 'Desktop' }));
+    expect(screen.queryByRole('menu', { name: 'Context menu' })).not.toBeInTheDocument();
+    await new Promise((r) => setTimeout(r, 600));
+    expect(appIds()).toEqual([]);
+  });
+
+  it('keeps a long context menu below the menu bar on a short screen', () => {
+    const height = window.innerHeight;
+    window.innerHeight = 200;
+    try {
+      const items = Array.from({ length: 30 }, (_, i) => ({ label: `Item ${i}`, action: () => {} }));
+      act(() => useDesktopStore.getState().openContextMenu(10, 150, items));
+      render(<ContextMenu />);
+      const box = screen.getByRole('menu', { name: 'Context menu' }).parentElement!;
+      expect(parseFloat(box.style.top)).toBe(MENU_BAR_HEIGHT);
+    } finally {
+      window.innerHeight = height;
+      act(() => useDesktopStore.getState().closeContextMenu());
+    }
   });
 
   it('ignores disabled items', async () => {

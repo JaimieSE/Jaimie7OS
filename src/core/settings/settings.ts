@@ -1,6 +1,15 @@
 import { PATTERN_IDS, type PatternId } from '../../themes/system7-classic/patterns';
 
-export type ThemeId = 'system7-classic';
+export type ThemeId = 'system7-classic' | 'seven-2000' | 'aero' | 'modern' | 'future';
+/** System 7 classic first: it is the default and the fallback. */
+export const THEME_IDS: readonly ThemeId[] = ['system7-classic', 'seven-2000', 'aero', 'modern', 'future'];
+export const THEME_LABELS: Readonly<Record<ThemeId, string>> = {
+  'system7-classic': 'System 7 Classic',
+  'seven-2000': 'SEVEN OS 2000',
+  aero: 'Aero',
+  modern: 'Modern',
+  future: 'Future',
+};
 export type IconPositions = Record<string, { x: number; y: number }>;
 export type IconSize = 'large' | 'small';
 export type ClockFormat = '12h' | '24h';
@@ -19,6 +28,10 @@ export interface Settings {
   clockFormat: ClockFormat;
   showSeconds: boolean;
   showClock: boolean;
+  /** Desktop pets wander the desktop. Off by default; always still under prefers-reduced-motion. */
+  desktopPets: boolean;
+  /** The desktop changes with the time of day. Off by default; never animates under prefers-reduced-motion. */
+  dynamicWallpaper: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -31,6 +44,8 @@ export const DEFAULT_SETTINGS: Settings = {
   clockFormat: '12h',
   showSeconds: false,
   showClock: true,
+  desktopPets: false,
+  dynamicWallpaper: false,
 };
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -54,7 +69,7 @@ export function validateSettings(raw: unknown): Settings {
     }
   }
   return {
-    theme: DEFAULT_SETTINGS.theme,
+    theme: oneOf(THEME_IDS, s.theme, DEFAULT_SETTINGS.theme),
     desktopPattern: oneOf(PATTERN_IDS, s.desktopPattern, DEFAULT_SETTINGS.desktopPattern),
     menuBlinks: Number.isInteger(s.menuBlinks) && (s.menuBlinks as number) >= 0 && (s.menuBlinks as number) <= 3 ? (s.menuBlinks as number) : DEFAULT_SETTINGS.menuBlinks,
     soundEnabled: bool(s.soundEnabled, DEFAULT_SETTINGS.soundEnabled),
@@ -63,5 +78,7 @@ export function validateSettings(raw: unknown): Settings {
     clockFormat: oneOf(CLOCK_FORMATS, s.clockFormat, DEFAULT_SETTINGS.clockFormat),
     showSeconds: bool(s.showSeconds, DEFAULT_SETTINGS.showSeconds),
     showClock: bool(s.showClock, DEFAULT_SETTINGS.showClock),
+    desktopPets: bool(s.desktopPets, DEFAULT_SETTINGS.desktopPets),
+    dynamicWallpaper: bool(s.dynamicWallpaper, DEFAULT_SETTINGS.dynamicWallpaper),
   };
 }

@@ -1,0 +1,9 @@
+/* Time-of-day wallpaper: one picture the size of the desktop, not a repeating tile. */
+.s7-desktop--wallpaper {
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+/* A slow fade between minutes, only when motion is welcome (the class is also left off under reduced motion). */
+@media (prefers-reduced-motion: no-preference) {
+  .s7-desktop--wallpaper-fade { transition: background-image 2s linear; }
+}
