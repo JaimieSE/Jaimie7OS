@@ -12,11 +12,14 @@ npm run lint       # eslint .
 npm test           # vitest run (unit and component tests)
 npm run e2e        # Playwright; builds and serves on port 4173 first
 npm run build      # tsc -b && vite build
+npm run build:pages # the same with --mode pages, served under /Jaimie7OS/
 ```
 
 Run typecheck, lint, test, e2e and build before every commit. If Playwright has no browser installed, run `npx playwright install chromium`.
 
 To run several e2e runs at once from one checkout, give each its own port and build folder, for example `E2E_PORT=4174 E2E_OUT_DIR=dist-e2e-2 npm run e2e`. `E2E_PORT` defaults to 4173; without `E2E_OUT_DIR` the build goes to `dist/`.
+
+To test the GitHub Pages sub-path, run `E2E_BASE=/Jaimie7OS/ npm run e2e`. Playwright passes it to the build and preview as `SEVEN_BASE`, and `boot()` in `tests/e2e/fixtures.ts` opens `BASE`. Run it before pushing to `main`, since the Pages workflow doesn't run e2e.
 
 ## Add an app
 
@@ -77,12 +80,12 @@ To put an app on the desktop, add an entry to `DESKTOP_ITEMS` in `src/shell/Desk
 
 ## Open files in an app
 
-1. List the lowercase extensions the app opens in its manifest, for example `fileTypes: ['txt']`. When the user opens a file in Finder, `registry.forFile(name)` picks the first registered app whose `fileTypes` contains the file's extension. If none does, Finder shows an alert. These are already claimed: `txt` (Text Editor); `png`, `jpg`, `jpeg`, `gif`, `webp` (Image Viewer); `mp3`, `wav`, `ogg`, `flac` (Music Player); `js`, `mjs`, `cjs`, `jsx`, `ts`, `tsx`, `json`, `css`, `html`, `htm`, `xml`, `svg`, `py`, `md`, `sh`, `yml`, `yaml` (Code Editor). An app that works on a claimed type without owning it gives itself a File > Open chooser instead, as Paint and Photo Editor do for images.
+1. List the lowercase extensions the app opens in its manifest, for example `fileTypes: ['txt']`. When the user opens a file in Finder, `registry.forFile(name)` picks the first registered app whose `fileTypes` contains the file's extension. If none does, Finder shows an alert. These are already claimed: `txt` (Text Editor); `png`, `jpg`, `jpeg`, `gif`, `webp` (Image Viewer); `mp3`, `wav`, `ogg`, `flac` (Music Player); `mp4` (Video Player); `js`, `mjs`, `cjs`, `jsx`, `ts`, `tsx`, `json`, `css`, `html`, `htm`, `xml`, `svg`, `py`, `md`, `sh`, `yml`, `yaml` (Code Editor). An app that works on a claimed type without owning it gives itself a File > Open chooser instead, as Paint and Photo Editor do for images.
 2. The app's window opens with `{ fileId }` in its `data`. Check it before use (Image Viewer's `readFileId` accepts only a UUID).
 3. Check the node's `format`, detected from content. The extension proves nothing: a `.png` may hold text. Show a short message if the format isn't one the app opens (see `fileProblem` in `src/apps/ImageViewer/viewerState.ts`).
 4. Read the contents:
    - Text: `useFsStore.getState().readFile(id)`, then decode strictly with `new TextDecoder('utf-8', { fatal: true })` and render as text (see `readText` in `src/apps/TextEditor/textEditor.ts`). `readFile` throws an `FsError` if the file is gone or its bytes are missing or damaged; show its message or wrap the call in `attempt()`.
-   - Images and sounds: `useFileUrl(fileId, IMAGE_FORMATS)` or `useFileUrl(fileId, AUDIO_FORMATS)` from `src/hooks/useFileUrl.ts`. It gives a `blob:` URL with the MIME type of the detected format, reloads when the file is rewritten (not on a rename) and revokes the URL on change and unmount. For images, pass `{ check: checkImageSize }` (from `src/apps/ImageViewer/ImageViewer.tsx`, built on `imageSizeProblem` in `src/core/filesystem/imageInfo.ts`) so an image over 4096 × 4096 or with a damaged header is refused before it is decoded. Don't call `URL.createObjectURL` yourself.
+   - Images, sounds and videos: `useFileUrl(fileId, IMAGE_FORMATS)`, `useFileUrl(fileId, AUDIO_FORMATS)` or `useFileUrl(fileId, VIDEO_FORMATS)` from `src/hooks/useFileUrl.ts`. It gives a `blob:` URL with the MIME type of the detected format, reloads when the file is rewritten (not on a rename) and revokes the URL on change and unmount. For images, pass `{ check: checkImageSize }` (from `src/apps/ImageViewer/ImageViewer.tsx`, built on `imageSizeProblem` in `src/core/filesystem/imageInfo.ts`) so an image over 4096 × 4096 or with a damaged header is refused before it is decoded. Don't call `URL.createObjectURL` yourself.
    - The one exception is decoding an image into canvas pixels, which `useFileUrl` can't do: Paint (`decode` in `paintFile.ts`) and Photo Editor (`decodeImage` in `session.ts`) run `imageSizeProblem` on the bytes first, make a blob URL with the MIME type from `FORMAT_MIME`, decode it into an `<img>`, draw it on a canvas, check the decoded size again and revoke the URL in a `finally`. Copy that pattern if you need pixels; never use such a URL as a link or document.
 5. Follow the file's name in the window title (`useFsStore` selector on the node), so renames show at once.
 6. To save, use `useFsStore.getState().writeFile(id, bytes)` for an existing file or `addFile(folderId, name, bytes)` for a new one, through `attempt()`. Both re-detect the format; `writeFile` refuses files in the Trash and anything over 5 MB.
@@ -202,7 +205,7 @@ Anything that animates (a loop, a transition, a timer that changes what is shown
 
 ## Offline support
 
-The service worker is written in `src/pwa/sw.template.js` and built by the `serviceWorker()` plugin in `vite.config.ts`, which writes `dist/sw.js` with this build's file list and version (see [ARCHITECTURE.md](ARCHITECTURE.md#offline-support-pwa)). Every file in `dist/` is cached except `sw.js`, source maps, `_headers`, `_redirects` and dotfiles, so a new file in `public/` or a new asset is picked up with no change to the worker.
+The service worker is written in `src/pwa/sw.template.js` and built by the `serviceWorker()` plugin in `vite.config.ts`, which writes `dist/sw.js` with this build's file list and version (see [ARCHITECTURE.md](ARCHITECTURE.md#offline-support-pwa)). Every file in `dist/` is cached except `sw.js`, source maps, `_headers`, `_redirects`, dotfiles and `portfolio/files/` (copied into each visitor's filesystem instead), so a new file in `public/` or a new asset is picked up with no change to the worker.
 
 - The worker only runs in production builds. To try it, run `npm run build && npm run preview` and open the preview address; `npm run dev` never registers it.
 - When debugging, clear it in the browser's developer tools (Application > Service workers > Unregister, then Storage > Clear site data, or tick "Update on reload" and "Bypass for network"). Clearing site data also deletes the SEVEN OS disk in IndexedDB, so back up first if it matters.
@@ -210,11 +213,42 @@ The service worker is written in `src/pwa/sw.template.js` and built by the `serv
 - Never add runtime caching of other origins, caching of anything but build files, or any request of the worker's own. User data stays in IndexedDB, never in Cache Storage.
 - Tests: `src/pwa/precache.test.ts` and `register.test.ts` for the helpers and the template's rules, and `tests/e2e/offline.spec.ts` for starting offline, the cache contents, the manifest and updates.
 
+## Hosting
+
+The site is built for GitHub Pages and served under `/Jaimie7OS/` (see [ARCHITECTURE.md](ARCHITECTURE.md#hosting)).
+
+- Never hard-code `/` for a same-origin URL. Use `import.meta.env.BASE_URL` (as `register.ts` and `src/portfolio/` do) or a relative path (as `manifest.webmanifest` does). Vite rewrites asset paths in `index.html` and CSS itself.
+- `public/_headers` is the one place for the Content-Security-Policy; the build copies it into a `<meta>` tag. A directive `<meta>` can't carry (`frame-ancestors`, `report-uri`, `report-to`, `sandbox`) is sent only by hosts that apply `_headers`. CLAUDE.md's rule on the CSP still applies.
+- Pushing to `main` deploys (`.github/workflows/pages.yml`). It needs the owner's approval.
+
+## Update the portfolio
+
+The portfolio's words and files come from the owner's JaimiePort repository.
+
+1. Clone or update JaimiePort, then run `node tools/import-portfolio.mjs <path-to-JaimiePort-clone>`. It rewrites `public/portfolio/` and `src/portfolio/profile.json`, and stops with a message if anything is out of bounds (a file over 5 MB, an image over 4096 × 4096, over 12 MB in all, or a link that isn't https: or mailto:). Running it twice changes nothing.
+2. Check the diff, run the checks, and commit `public/portfolio/` and `src/portfolio/profile.json`.
+3. The manifest's `version` changes with the content. Visitors who already have a Portfolio folder keep it and are told a newer one exists; Restore Portfolio gets it.
+
+To try a first visit again, clear the site's data in the browser, or delete `portfolioSeeded` and `welcomeShown` from the `kv` table and the Portfolio folder. A site without `portfolio/manifest.json` simply has no portfolio and no Welcome window opening by itself.
+
+## Add a video
+
+- Video Player opens `.mp4` files whose bytes are MP4 video (`detectFormat` checks the `ftyp` box and brand). Keep each file under 5 MB (`MAX_IMPORT_BYTES`). Use H.264 or another codec the target browsers play; whether it plays is up to the browser.
+- To add one to your own disk, use File > Import… in Finder.
+- To ship one in the portfolio, it has to come through `tools/import-portfolio.mjs`. Today it copies only the Lite3 project's hero video from JaimiePort; another video needs a change there, then step 1 of [Update the portfolio](#update-the-portfolio). Videos count towards the 12 MB limit.
+- e2e tests use a tiny VP9-in-MP4 file (`tests/e2e/video-player.spec.ts`), because Playwright's Chromium has no H.264.
+
+## Touch screens
+
+- Taps and long presses come from `useLongPress` (`src/hooks/useLongPress.ts`): call `down`, `move` and `up` from the pointer handlers, use `fired()` to stop a long press's tap from also opening, `claimContextMenu()` in a contextmenu handler, and `claimTapOpen(key)` before opening on a tap. Mouse behaviour stays as it was.
+- Put any size change for touch in `src/shell/touch.css` inside `@media (pointer: coarse)`. Keep the menu bar at 20 px; enlarge hit areas with a `.s7-hit` span instead.
+- Test on `tests/e2e/touch.spec.ts` (an emulated Pixel 7 in Chromium). WebKit is not tested.
+
 ## Tests
 
 - Unit and component tests sit next to the code as `*.test.ts` or `*.test.tsx` under `src/`. They run in jsdom with `fake-indexeddb` available; the setup file is `src/test-setup.ts`.
-- Test pure functions directly (`geometry`, `snap`, `path`, `resolve`, `settings`, `clock`, the filesystem `plan…` functions including `planCopy`, `validateTree`, `detectFormat`, `parseBackup`, `imageInfo`, `petLogic`, `wallpaper` and `precache`, and app modules such as `calculator.ts`, `commands.ts`, `textEditor.ts`, `search.ts`, `tokenize.ts`, `codeEditor.ts`, `adjust.ts`, `paintCore.ts` and `paintState.ts`) and stores through their actions (`windowStore`, `settingsStore`, `useFsStore`, `useClipboardStore`, `useUndoStore`, `useNotificationStore`, `registry`).
+- Test pure functions directly (`geometry`, `snap`, `path`, `resolve`, `settings`, `clock`, the filesystem `plan…` functions including `planCopy`, `validateTree`, `detectFormat`, `parseBackup`, `imageInfo`, `petLogic`, `wallpaper`, `precache`, `hosting`, `useLongPress`, and `parseManifest`, `parseProfile` and `safeUrl` in `src/portfolio/`, and app modules such as `calculator.ts`, `commands.ts`, `textEditor.ts`, `search.ts`, `tokenize.ts`, `codeEditor.ts`, `adjust.ts`, `paintCore.ts` and `paintState.ts`) and stores through their actions (`windowStore`, `settingsStore`, `useFsStore`, `useClipboardStore`, `useUndoStore`, `useNotificationStore`, `registry`).
 - Component tests use React Testing Library. Query by role and accessible name rather than class names.
-- End-to-end tests go in `tests/e2e/` and run against a production build served by `vite preview` with the production Content-Security-Policy, at 1280x800.
+- End-to-end tests go in `tests/e2e/` and run against a production build served by `vite preview` with the production Content-Security-Policy, at 1280x800. The `test` fixture answers `portfolio/manifest.json` with an empty 204, so tests start from a plain desktop with no Portfolio folder or Welcome window; `test.use({ portfolio: true })` turns the portfolio on (`portfolio.spec.ts`). `pages.spec.ts` checks hosting under a base path, and `touch.spec.ts` touch screens.
 - Every new app needs at least: a manifest registration test, a component test for its main interaction, and an end-to-end test that opens it from the menu bar or desktop.
 - Every new validator needs tests for malformed, hostile and boundary input.

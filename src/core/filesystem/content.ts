@@ -31,22 +31,33 @@ export function detectFormat(bytes: Uint8Array): FileFormat {
   if (startsWith(bytes, ascii('RIFF')) && startsWith(bytes, ascii('WAVE'), 8)) return 'wav';
   if (startsWith(bytes, ascii('OggS'))) return 'ogg';
   if (startsWith(bytes, ascii('fLaC'))) return 'flac';
+  if (isMp4Video(bytes)) return 'mp4';
   if (startsWith(bytes, ascii('ID3')) || (bytes[0] === 0xff && [0xfb, 0xfa, 0xf3, 0xf2].includes(bytes[1] ?? 0))) return 'mp3';
   return 'binary';
 }
 
+/** MP4 video brands; audio-only (M4A) and still-image (HEIC/AVIF) brands are left out. */
+const MP4_BRANDS = ['isom', 'iso2', 'iso4', 'iso5', 'iso6', 'mp41', 'mp42', 'avc1', 'M4V ', 'dash', 'mmp4'];
+
+/** An MP4 file starts with a box whose type, at byte 4, is 'ftyp', followed by its major brand. */
+function isMp4Video(bytes: Uint8Array): boolean {
+  if (bytes.length < 12 || !startsWith(bytes, ascii('ftyp'), 4)) return false;
+  return MP4_BRANDS.some((brand) => startsWith(bytes, ascii(brand), 8));
+}
+
 export const FORMAT_LABELS: Record<FileFormat, string> = {
   text: 'text document', png: 'PNG image', jpeg: 'JPEG image', gif: 'GIF image', webp: 'WebP image',
-  mp3: 'MP3 audio', wav: 'WAV audio', ogg: 'Ogg audio', flac: 'FLAC audio', binary: 'document',
+  mp3: 'MP3 audio', wav: 'WAV audio', ogg: 'Ogg audio', flac: 'FLAC audio', mp4: 'MP4 video', binary: 'document',
 };
 
 export const IMAGE_FORMATS: readonly FileFormat[] = ['png', 'jpeg', 'gif', 'webp'];
 export const AUDIO_FORMATS: readonly FileFormat[] = ['mp3', 'wav', 'ogg', 'flac'];
+export const VIDEO_FORMATS: readonly FileFormat[] = ['mp4'];
 
 /** MIME types for blob URLs, chosen from the detected format, never from the file's name. */
 export const FORMAT_MIME: Record<FileFormat, string> = {
   text: 'text/plain', png: 'image/png', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp',
-  mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', flac: 'audio/flac', binary: 'application/octet-stream',
+  mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', flac: 'audio/flac', mp4: 'video/mp4', binary: 'application/octet-stream',
 };
 
 export function formatSize(bytes: number): string {

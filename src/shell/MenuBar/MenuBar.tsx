@@ -86,6 +86,7 @@ export function MenuBar() {
               }}
             >
               {m.id === 'system' ? <Icon name="seven" size={16} /> : m.label}
+              <span className="s7-hit" aria-hidden="true" />
             </button>
             {open === i && (
               <MenuList

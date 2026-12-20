@@ -8,6 +8,7 @@ import { useSettingsStore } from '../../core/settings/settingsStore';
 import { Icon } from '../../components/ui/icons';
 import { attempt } from '../../core/dialogs/alertStore';
 import { dragItemProps, dropIntoProps } from '../../core/filesystem/fileDrag';
+import { claimTapOpen, isTouchLike, useLongPress } from '../../hooks/useLongPress';
 import { openItem } from './finderActions';
 
 export type FinderView = 'icon' | 'list';
@@ -61,6 +62,9 @@ export function Finder({ data, setData }: AppContext) {
   const status = useFsStore((s) => s.status);
   const iconPx = useSettingsStore((s) => (s.settings.iconSize === 'small' ? 16 : 32));
   const { folderId, view, selected, renaming } = finderState(data);
+  // On touch screens a tap selects and opens; holding a finger on an item only selects it (for Edit > Cut).
+  const touch = useRef(false);
+  const longPress = useLongPress();
   const folder = tree[folderId];
   const title = folder?.name ?? 'Seven HD';
 
@@ -79,9 +83,19 @@ export function Finder({ data, setData }: AppContext) {
     'aria-selected': n.id === selected,
     ...(renaming === n.id ? {} : dragItemProps(n.id)),
     ...(n.kind === 'folder' ? dropIntoProps(n.id) : {}),
-    onClick: () => select(n.id),
+    onPointerDown: (e: React.PointerEvent) => {
+      touch.current = isTouchLike(e.pointerType);
+      if (e.button === 0 && renaming !== n.id) longPress.down(e, () => setData({ selected: n.id, renaming: null }));
+    },
+    onPointerMove: (e: React.PointerEvent) => longPress.move(e),
+    onPointerUp: () => longPress.up(),
+    onPointerCancel: () => longPress.up(),
+    onClick: () => {
+      select(n.id);
+      if (touch.current && renaming !== n.id && !longPress.fired() && claimTapOpen(`finder:${n.id}`)) openItem(n, view);
+    },
     onFocus: () => select(n.id),
-    onDoubleClick: () => openItem(n, view),
+    onDoubleClick: () => !touch.current && openItem(n, view),
     onKeyDown: (e: React.KeyboardEvent) => {
       if (e.key !== 'Enter' || renaming === n.id) return;
       e.preventDefault();

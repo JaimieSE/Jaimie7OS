@@ -5,22 +5,30 @@ import { createHash } from 'node:crypto';
  * The worker caches exactly the files of one build, all from the app's own origin.
  */
 
-/** Files the worker must never cache: itself, source maps, Cloudflare config and dotfiles. */
-const SKIP = [/^sw\.js$/, /\.map$/, /^_headers$/, /^_redirects$/, /(^|\/)\./];
+/**
+ * Files the worker must never cache: itself, source maps, Cloudflare config and dotfiles.
+ * Portfolio files are copied into each visitor's own filesystem on the first visit, so caching them too
+ * would download about 7 MB twice; only their small manifest is kept.
+ */
+const SKIP = [/^sw\.js$/, /\.map$/, /^_headers$/, /^_redirects$/, /(^|\/)\./, /^portfolio\/files\//];
 /** Plain relative file names only: no schemes, absolute paths, `..`, queries or odd characters. */
 const SAFE = /^(?!.*\.\.)[A-Za-z0-9_\-./]+$/;
 
-/** The same-origin URL paths to precache for a build, sorted. `/` is always first, for navigations. */
-export function precacheList(fileNames: Iterable<string>): string[] {
+/**
+ * The same-origin URL paths to precache for a build served under `base` (`/` or `/name/`), sorted.
+ * `base` itself (the page) is always first: the worker falls back to it for navigations.
+ */
+export function precacheList(fileNames: Iterable<string>, base = '/'): string[] {
+  if (!/^\/(?:[A-Za-z0-9_-][A-Za-z0-9._-]*\/)*$/.test(base)) throw new Error('bad base path');
   const out = new Set<string>();
   for (const raw of fileNames) {
     if (typeof raw !== 'string') continue;
     const name = raw.replace(/\\/g, '/');
     if (!SAFE.test(name) || name.startsWith('/') || SKIP.some((re) => re.test(name))) continue;
-    out.add(`/${name}`);
+    out.add(`${base}${name}`);
   }
-  out.delete('/');
-  return ['/', ...[...out].sort()];
+  out.delete(base);
+  return [base, ...[...out].sort()];
 }
 
 /** A short version that changes whenever any precached file's name or bytes change. */

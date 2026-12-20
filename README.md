@@ -1,8 +1,10 @@
 # SEVEN OS
 
-SEVEN OS is a desktop environment that runs in a web browser, inspired by the look and feel of Macintosh System 7. It is local-first: everything it stores stays in your browser, and it makes no network calls of its own.
+SEVEN OS is a desktop environment that runs in a web browser, inspired by the look and feel of Macintosh System 7. It is local-first: everything it stores stays in your browser, and it makes no requests to anywhere but its own site (for its own files and the portfolio).
 
-The version in `package.json` is still 0.1.0. Phase 1, the desktop foundation, is done. Phase 2 (the virtual filesystem), Phase 3 (the apps), Phase 4 (the advanced desktop), Phase 5 (the creative apps) and Phase 6 (themes, desktop pets and a time-of-day wallpaper) are implemented on this branch but not yet released, as is offline support.
+It is also the owner's public portfolio, at https://jaimiese.github.io/Jaimie7OS/. A first visit copies the portfolio (projects, pictures and a video) into a Portfolio folder on the SEVEN OS disk and opens a Welcome window. Whatever a visitor changes stays in their own browser.
+
+The version in `package.json` is still 0.1.0. Phase 1, the desktop foundation, is done. Phase 2 (the virtual filesystem), Phase 3 (the apps), Phase 4 (the advanced desktop), Phase 5 (the creative apps) and Phase 6 (themes, desktop pets and a time-of-day wallpaper) are implemented on this branch, as are offline support and the portfolio release below. They go live when merged to `main`.
 
 ## Features
 
@@ -65,6 +67,12 @@ Pets and the wallpaper are off until you turn them on, and nothing moves if your
 
 Offline support: after one visit, SEVEN OS starts without a network, and the browser can install it as an app. A new version arrives on your next online visit. Only SEVEN OS's own files are cached; your files stay in IndexedDB. This works only in a production build (`npm run build && npm run preview`), not with `npm run dev`.
 
+Portfolio release:
+
+- Welcome: who the owner is, links, and posters and papers (on the owner's JaimiePort site). Restore Portfolio adds a fresh copy of the Portfolio folder. It opens by itself on a first visit and from its desktop icon.
+- Video Player: plays MP4 files with the browser's own controls.
+- Touch screens: one tap opens an icon or Finder item, a long press shows the desktop's or an icon's menu, and on phones and tablets the menus, window boxes and icons have larger hit areas. Move Finder items with Edit > Cut and Paste.
+
 There are no accounts, analytics, telemetry or backend.
 
 ## Screenshots
@@ -90,6 +98,7 @@ You need Node.js and npm.
 npm install        # install dependencies
 npm run dev        # start the development server
 npm run build      # type-check and build to dist/
+npm run build:pages # the same, for GitHub Pages (served under /Jaimie7OS/)
 npm run preview    # serve the built app locally, with the production Content-Security-Policy
 npm test           # run unit and component tests (Vitest)
 npm run e2e        # build, start a preview server and run Playwright tests
@@ -108,7 +117,13 @@ Before running `npm run e2e` for the first time you may need to install a browse
 5. Creative apps: paint, code editor, photo editor (implemented on this branch).
 6. Experimental: themes, desktop pets, a time-of-day wallpaper (implemented on this branch).
 
-Offline support (PWA) is implemented on this branch. Cloudflare Pages deployment is planned and needs the owner's approval. See [docs/ROADMAP.md](docs/ROADMAP.md).
+Offline support (PWA), the portfolio, Video Player and touch support are implemented on this branch.
+
+## Hosting
+
+Every push to `main` builds and deploys the site to GitHub Pages (`.github/workflows/pages.yml`). The earlier private Cloudflare deployment is no longer used; `wrangler.jsonc` stays in the repository unused. See [docs/ROADMAP.md](docs/ROADMAP.md).
+
+To update the portfolio, run `node tools/import-portfolio.mjs <path-to-JaimiePort-clone>` and commit `public/portfolio/` and `src/portfolio/profile.json` (see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#update-the-portfolio)).
 
 ## Documentation
 

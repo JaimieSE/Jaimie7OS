@@ -2,6 +2,7 @@ import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { DesktopPets } from '../Pets/DesktopPets';
 import { useSettingsStore } from '../../core/settings/settingsStore';
 import { selectActiveWindow, useWindowStore } from '../../core/windows/windowStore';
+import { useLongPress } from '../../hooks/useLongPress';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { useViewport } from '../../hooks/useViewport';
 import { patternCss } from '../../themes/system7-classic/patterns';
@@ -12,6 +13,7 @@ import { DesktopIcon } from './DesktopIcon';
 import { useDesktopStore } from './desktopStore';
 import { msToNextMinute, wallpaperCss, wallpaperFor } from './wallpaper';
 import './wallpaper.css';
+import '../touch.css';
 
 const currentMinute = () => Math.floor(Date.now() / 60_000);
 const noMinute = () => 0;
@@ -50,16 +52,26 @@ export function Desktop() {
   const { selectedIcon, select, openContextMenu } = useDesktopStore();
 
   useEffect(() => useWindowStore.getState().fitAll(), [vp]);
+  // On touch screens, holding a finger on the desktop shows the menu a right-click would.
+  const longPress = useLongPress();
 
   return (
     <main
       className={wallpaper ? `s7-desktop s7-desktop--wallpaper${reducedMotion ? '' : ' s7-desktop--wallpaper-fade'}` : 's7-desktop'}
       style={{ backgroundImage: wallpaper ?? patternCss(pattern) }}
       aria-label="Desktop"
-      onPointerDown={(e) => e.target === e.currentTarget && select(null)}
+      onPointerDown={(e) => {
+        if (e.target !== e.currentTarget) return;
+        select(null);
+        if (e.button === 0) longPress.down(e, (x, y) => openContextMenu(x, y, desktopContextItems()));
+      }}
+      onPointerMove={(e) => longPress.move(e)}
+      onPointerUp={() => longPress.up()}
+      onPointerCancel={() => longPress.up()}
       onContextMenu={(e) => {
         if (e.target !== e.currentTarget) return;
         e.preventDefault();
+        if (!longPress.claimContextMenu()) return;
         openContextMenu(e.clientX, e.clientY, desktopContextItems());
       }}
     >

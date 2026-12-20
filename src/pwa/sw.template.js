@@ -3,6 +3,8 @@
 const PRECACHE = self.__PRECACHE__;
 const VERSION = self.__VERSION__;
 const CACHE = `seven-os-${VERSION}`;
+// The page itself: the site's base path ("/" or "/name/"), always first in the list.
+const PAGE = PRECACHE[0];
 const PATHS = new Set(PRECACHE);
 
 self.addEventListener('install', (event) => {
@@ -29,7 +31,7 @@ self.addEventListener('fetch', (event) => {
 
   // Pages: the network first, so a new version shows up; the cached page when offline.
   if (request.mode === 'navigate') {
-    event.respondWith(fetch(request).catch(() => caches.match('/', { cacheName: CACHE }).then((r) => r || Response.error())));
+    event.respondWith(fetch(request).catch(() => caches.match(PAGE, { cacheName: CACHE }).then((r) => r || Response.error())));
     return;
   }
   // Build files: from the cache, else the network. Nothing else is cached.

@@ -1,0 +1,47 @@
+Induction Motor Speed Control
+Advanced Power Systems and Experiments · Chang Gung University, Taiwan · 2026
+
+A hand-built inverter board that lets a Raspberry Pi control the speed of a single-phase induction motor, by varying the supply frequency and voltage together (V/f control).
+
+An induction motor's speed follows its supply frequency, but lowering the frequency without lowering the voltage over-magnetises the motor and can damage it. This project builds a small variable-frequency drive: 110 V AC is fused, filtered and rectified to DC, then four switching transistors on heatsinks turn it back into AC at the chosen frequency, with a Raspberry Pi generating the switching signals through gate-driver chips.
+
+At a glance
+-----------
+• 10–60 Hz: Speed control range
+• 5%: Dead time between switches
+• Solo: Built and written up alone
+• Solo: Project and report
+• 110 V AC: Supply
+• Python: Control program (pigpio)
+
+My role
+-------
+• Soldered the complete board myself: input fuse and filter, rectifier, DC bus capacitor, transistor stage on heatsinks, and gate-driver chips.
+• Wrote the Python control program on the Raspberry Pi and the lab report.
+
+Decisions
+---------
+• Used V/f control, scaling voltage with frequency (V = 2f − 10, so 10 V at 10 Hz up to 110 V at 60 Hz) so the motor runs smoothly without magnetic saturation.
+• Mapped each target voltage to a PWM duty cycle in software, and stepped the motor through 10 → 60 → 10 Hz for 60 seconds at each step.
+• Generated two complementary switching signals with a 5% dead time, so the two sides of the bridge can never conduct at once and short the supply.
+• Boosted the Pi's 3.3 V signals with EL7104 gate drivers so they could switch the power transistors properly.
+
+What I would change
+-------------------
+• I couldn't attend the lab session where circuits were demonstrated on the oscilloscope, so my report analysed the lab's sample waveforms rather than measurements from my own board. Testing this board on a scope is the open item.
+
+What I learned
+--------------
+• Why voltage must scale with frequency in motor control, and what happens to the magnetic flux if it doesn't.
+• Dead time is a safety feature, not a detail: any overlap between the two switching signals would short the DC supply.
+• Software PWM on a Raspberry Pi gets less accurate at higher frequencies because of operating-system timing delays; dedicated hardware PWM would be the next step.
+
+Tools
+-----
+• Languages: Python
+• Software: pigpio
+• Hardware: Raspberry Pi, EL7104 gate drivers, Power transistors, Single-phase induction motor
+
+In this folder
+--------------
+• ACDCconverter.jpg: My hand-soldered inverter board: input fuse and filter coil (bottom left), rectifier and DC bus capacitor, four switching transistors on heatsinks, and gate-driver chips on adapter boards (right).

@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import type { Locator, Page } from '@playwright/test';
-import { boot, chooseMenu, expect, icon, openIcon, ORIGIN, test, watchPage } from './fixtures';
+import { boot, chooseMenu, expect, icon, openIcon, ORIGIN, test, watchPage, withoutPortfolio } from './fixtures';
 
 /** A Finder window showing the folder with this name (its title). */
 const finderAt = (page: Page, name: string) => page.locator(`section.s7-window[data-app-id="finder"][aria-label="${name}"]`);
@@ -280,6 +280,7 @@ test.describe('backup and restore', () => {
     const saved = await readFile(await backup.path());
 
     const context = await browser.newContext({ baseURL: ORIGIN, viewport: { width: 1280, height: 800 } });
+    await withoutPortfolio(context);
     try {
       const fresh = await context.newPage();
       watchPage(fresh, guard.errors, guard.requests);

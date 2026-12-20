@@ -20,16 +20,17 @@ Follow `CLAUDE.md` for the rules. This skill is a working checklist; `docs/` has
   - `windows/windowStore.ts`: open, close, closeAll, focus, move, resize, toggleZoom, setData, fitAll, snap, switchDesktop, moveToDesktop; `currentDesktop`. `windows/geometry.ts`: `clampRect`. `windows/snap.ts`: pure snapping. `windows/desktops.ts`: `validDesktop`, `nextDesktop`.
   - `settings/settings.ts` (`validateSettings`), `settings/settingsStore.ts` (load, update, `storage` status).
   - `persistence/db.ts`: Dexie database `seven-os` (version 2): `kv` (`readValue` / `writeValue`), `nodes`, `contents`.
-  - `filesystem/`: `tree.ts` (pure plans, `validateTree`), `fsStore.ts` (`useFsStore`, `writeFile`, in-memory `revisions`), `content.ts` (`detectFormat`, `IMAGE_FORMATS`, `AUDIO_FORMATS`, `FORMAT_MIME`), `hostFiles.ts` (`pickFiles`, `downloadBytes`), `path.ts` (`parsePath`, `isValidName`), `resolve.ts` (Terminal paths), `imageInfo.ts` (`readImageSize`, `imageSizeProblem`: header size check, max 4096×4096).
+  - `filesystem/`: `tree.ts` (pure plans, `validateTree`), `fsStore.ts` (`useFsStore`, `writeFile`, `batch(plans, contents?)`, in-memory `revisions`), `content.ts` (`detectFormat`, `IMAGE_FORMATS`, `AUDIO_FORMATS`, `VIDEO_FORMATS`, `FORMAT_MIME`), `hostFiles.ts` (`pickFiles`, `downloadBytes`), `path.ts` (`parsePath`, `isValidName`), `resolve.ts` (Terminal paths), `imageInfo.ts` (`readImageSize`, `imageSizeProblem`: header size check, max 4096×4096).
   - `filesystem/undoStore.ts`: `undoable` Finder actions and the Undo stack.
   - `clipboard/clipboardStore.ts`: in-memory clipboard, `copyTextToSystem`.
   - `notifications/notificationStore.ts`: `notify()`.
   - `backup.ts`: Back Up and Restore (`parseBackup`, `restoreBackup`).
   - `sound.ts`: generated alert beep.
 - `src/shell/`: MenuBar (`menus.ts` builds menus, `findShortcut`, `typesCharacter`; `desktopMenu.ts`; `clock.ts`), Desktop (`wallpaper.ts`: pure time-of-day scene as a one-bit SVG data URL), Pets (`petLogic.ts` pure, `sprites.ts`, `DesktopPets`), Window, ContextMenu, Dialogs (`AlertDialog`; the store, `showAlert` and `attempt` are in `core/dialogs/alertStore.ts`), Notifications, `actions.ts` (`requestClose`, `unsavedWindows`), `editActions.ts` (Edit menu). Item drag and drop is `core/filesystem/fileDrag.ts`.
-- `src/pwa/`: `sw.template.js` (service worker), `precache.ts` (`precacheList`, `buildVersion`, `workerSource`, used by `vite.config.ts` to write `dist/sw.js`), `register.ts` (production builds only).
-- `src/hooks/`: `useViewport`, `useFileUrl` (blob URLs for images and sounds; optional `{ check }` sees the bytes first), `useReducedMotion`.
-- `src/apps/<Name>/`: component, `manifest.ts`, a pure logic module, tests and its own CSS file; listed in `APPS` in `src/apps/index.ts`. Apps: Finder, Control Panels, About, Text Editor, Calculator, Image Viewer, Terminal, Music Player, Find, Keyboard Shortcuts, Code Editor, Photo Editor, Paint. Paint and Photo Editor keep pixels and Undo in a store keyed by window id (`paintDocs.ts`, `usePhotoStore`), not in window data.
+- `src/pwa/`: `sw.template.js` (service worker), `precache.ts` (`precacheList(files, base)`, `buildVersion`, `workerSource`, used by `vite.config.ts` to write `dist/sw.js`), `register.ts` (production builds only, at `BASE_URL`), `hosting.ts` (`sitePath`, `headerPolicy`, `metaPolicy`: build-time base path and `<meta>` CSP).
+- `src/portfolio/` (not core; used by `App` and Welcome): `manifest.ts` (`parseManifest`), `profile.ts` (`safeUrl`, `parseProfile`, `PROFILE` from `profile.json`), `seed.ts` (`startPortfolio`, `seedPortfolio`, `restorePortfolio`; `kv` flags `portfolioSeeded`, `welcomeShown`). Content comes from `node tools/import-portfolio.mjs <path-to-JaimiePort-clone>`; commit `public/portfolio/` and `src/portfolio/profile.json`.
+- `src/hooks/`: `useViewport`, `useFileUrl` (blob URLs for images, sounds and videos; optional `{ check }` sees the bytes first), `useReducedMotion`, `useLongPress` (tap to open and long press for touch and pen; `claimTapOpen`, `claimContextMenu`). Touch sizes live in `src/shell/touch.css`, inside `@media (pointer: coarse)`.
+- `src/apps/<Name>/`: component, `manifest.ts`, a pure logic module, tests and its own CSS file; listed in `APPS` in `src/apps/index.ts`. Apps: Finder, Control Panels, About, Text Editor, Calculator, Image Viewer, Terminal, Music Player, Find, Keyboard Shortcuts, Code Editor, Photo Editor, Paint, Video Player, Welcome. Paint and Photo Editor keep pixels and Undo in a store keyed by window id (`paintDocs.ts`, `usePhotoStore`), not in window data.
 - `src/components/ui/`: `Button`, `Checkbox`, `Radio`, `MenuList`, `Icon`.
 - `src/themes/`: `system7-classic/theme.css` (default tokens under `:root, [data-theme='system7-classic']` and all shared rules), `patterns.ts`; `seven-2000`, `aero`, `modern`, `future` each a `theme.css` of token overrides scoped to `[data-theme='<id>']`; `themes.test.ts`.
 - Communication is through typed Zustand stores. No event bus.
@@ -71,12 +72,12 @@ Follow `CLAUDE.md` for the rules. This skill is a working checklist; `docs/` has
 
 ## Filesystem interfaces
 
-- Phases 2 to 6 are implemented on this branch; Phase 6 (experimental: themes, pets, wallpaper) is done. PWA and offline support are done; only Cloudflare Pages deployment remains, with the owner's approval. The filesystem is in IndexedDB.
+- Phases 2 to 6 are implemented on this branch; Phase 6 (experimental: themes, pets, wallpaper) is done. PWA and offline support, the portfolio, Video Player and touch support are done. The site is public on GitHub Pages under `/Jaimie7OS/` (`.github/workflows/pages.yml`, on push to `main`); the Cloudflare deployment (`wrangler.jsonc`) is historical and unused. The filesystem is in IndexedDB.
 - Add an operation as a pure `plan…` function in `tree.ts` (returns a `Change` or throws `FsError`) plus a `useFsStore` method that commits it; test both.
 - Each change is one transaction, serialized with `exclusive()`; `tree` updates only after the write succeeds. With `status: 'unavailable'` it works in memory and leaves stored data alone.
 - Items are addressed by id. Names go through `checkName` (unique per folder, ignoring case). Paths, where used, go through `parsePath`.
 - Apps open files by declaring `fileTypes`; they get `{ fileId }` in window data, check the node's detected `format` (never the extension), and read text with `readFile(id)` or images and sounds with `useFileUrl(fileId, formats)`. Save with `writeFile` or `addFile`. Treat bytes as untrusted.
-- Claimed extensions: `txt` (Text Editor), images (Image Viewer), sounds (Music Player), code and markup such as `js`, `ts`, `json`, `css`, `html`, `svg`, `md`, `py`, `sh`, `yaml` (Code Editor). Paint and Photo Editor have no `fileTypes`; they use their own File > Open choosers.
+- Claimed extensions: `txt` (Text Editor), images (Image Viewer), sounds (Music Player), `mp4` (Video Player), code and markup such as `js`, `ts`, `json`, `css`, `html`, `svg`, `md`, `py`, `sh`, `yaml` (Code Editor). Paint and Photo Editor have no `fileTypes`; they use their own File > Open choosers.
 - Size-check images from the header (`imageSizeProblem`) before decoding.
 - Terminal: own tokenizer, command allowlist, paths through `resolvePath`; `rm` moves to the Trash.
 - Host files are touched only through `pickFiles` and `downloadBytes`, on a user action.
@@ -87,7 +88,7 @@ Follow `CLAUDE.md` for the rules. This skill is a working checklist; `docs/` has
 
 - `npm run typecheck`, `npm run lint`, `npm test`, `npm run e2e`, `npm run build` must all pass before a commit.
 - Unit tests next to the code; jsdom with `fake-indexeddb` (`src/test-setup.ts`).
-- e2e tests in `tests/e2e/`, run against `vite preview` with the production CSP at 1280x800.
+- e2e tests in `tests/e2e/`, run against `vite preview` with the production CSP at 1280x800. They start without the portfolio unless `test.use({ portfolio: true })`. Run once with `E2E_BASE=/Jaimie7OS/` for the Pages sub-path; CI doesn't run e2e. `touch.spec.ts` uses an emulated Pixel 7 (Chromium only).
 - New app: registration test, component test, e2e test that opens it.
 - New validator: tests for malformed, hostile and boundary input.
 - Query by role and accessible name.
@@ -95,7 +96,7 @@ Follow `CLAUDE.md` for the rules. This skill is a working checklist; `docs/` has
 ## Privacy
 
 - Local-first: data only in IndexedDB database `seven-os`.
-- No analytics, telemetry, accounts, backend, cloud sync, CDNs or third-party requests.
+- No analytics, telemetry, accounts, backend, cloud sync, CDNs or third-party requests. Requests go only to the site's own origin (build files, the portfolio). External links (Welcome only) go through `safeUrl` and open only on click.
 - No encryption is provided; do not claim it.
 - Update `PRIVACY.md` when a new kind of data is stored.
 
@@ -104,7 +105,9 @@ Follow `CLAUDE.md` for the rules. This skill is a working checklist; `docs/` has
 - Treat IndexedDB contents, window `data`, imported files and terminal input as untrusted. Validate on load and before write; fall back to defaults.
 - Render as text. `dangerouslySetInnerHTML`, `innerHTML`, `eval`, `new Function` are lint errors; do not disable the rules.
 - Do not weaken the CSP in `public/_headers` (Phase 3 added only `blob:` to `img-src` and `media-src`). Create object URLs only through `useFileUrl`; the one exception is decoding into a canvas (Paint `decode`, Photo Editor `decodeImage`), which size-checks first and revokes the URL in a `finally`. Code Editor never runs or renders code. Keep fonts and assets same-origin (`assetsInlineLimit: 0`); themes load no remote fonts or images.
-- The service worker handles only same-origin `GET`s and caches only build files; never add runtime caching of other origins, user data in Cache Storage or requests of its own. Test it with `npm run build && npm run preview`. `/sw.js` is `no-cache` in `_headers`.
+- Never hard-code `/` for same-origin URLs; use `import.meta.env.BASE_URL` or relative paths. `_headers` is the one CSP source; the build copies it into a `<meta>` tag (GitHub Pages sends no headers).
+- Treat the fetched portfolio manifest and files as untrusted (`parseManifest`, size, format and image checks) and add them in one `fsStore.batch`.
+- The service worker handles only same-origin `GET`s and caches only build files (not `portfolio/files/`); never add runtime caching of other origins, user data in Cache Storage or requests of its own. Test it with `npm run build && npm run preview`. `/sw.js` is `no-cache` in `_headers`.
 - Apps are not sandboxed; review any app code as if it were core code.
 - Handle IndexedDB failure by working in memory and telling the user.
 
@@ -115,4 +118,4 @@ Follow `CLAUDE.md` for the rules. This skill is a working checklist; `docs/` has
 - Native, accessible elements; keyboard support for every action.
 - Smallest change that solves the task; no speculative abstractions.
 - Update `docs/` alongside behaviour or architecture changes.
-- Never deploy, publish, change repository visibility or push without the owner's approval.
+- Never deploy, publish, change repository visibility or push without the owner's approval. Pushing to `main` deploys the public site.

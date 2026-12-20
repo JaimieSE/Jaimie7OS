@@ -32,6 +32,13 @@ function startDrag(
   el.addEventListener('pointercancel', end);
 }
 
+/**
+ * A click handler that does nothing. React gives an element with onClick a native onclick, which is
+ * what makes Chrome's touch adjustment treat it as a target: without one, a finger near the edge of
+ * the title bar or grow box is moved onto the window's contents instead.
+ */
+const touchTarget = () => {};
+
 export const Window = memo(function Window({ win, active }: { win: WindowState; active: boolean }) {
   const { focus, move, resize, toggleZoom, setData, snap } = useWindowStore.getState();
   // While a drag would half-snap the window on release, the dotted outline shows where it will go.
@@ -54,6 +61,7 @@ export const Window = memo(function Window({ win, active }: { win: WindowState; 
       >
         <header
           className="s7-window__titlebar"
+          onClick={touchTarget}
           onPointerDown={(e) => {
             if ((e.target as HTMLElement).closest('button')) return;
             const { x, y } = win;
@@ -81,10 +89,14 @@ export const Window = memo(function Window({ win, active }: { win: WindowState; 
           }}
           onDoubleClick={(e) => win.resizable && !(e.target as HTMLElement).closest('button') && toggleZoom(win.id)}
         >
-          <button type="button" className="s7-window__box s7-window__close" aria-label={`Close ${title}`} onClick={() => requestClose(win.id)} />
+          <button type="button" className="s7-window__box s7-window__close" aria-label={`Close ${title}`} onClick={() => requestClose(win.id)}>
+            <span className="s7-hit" aria-hidden="true" />
+          </button>
           <h2 className="s7-window__title">{title}</h2>
           {win.resizable && (
-            <button type="button" className="s7-window__box s7-window__zoom" aria-label={`Zoom ${title}`} onClick={() => toggleZoom(win.id)} />
+            <button type="button" className="s7-window__box s7-window__zoom" aria-label={`Zoom ${title}`} onClick={() => toggleZoom(win.id)}>
+              <span className="s7-hit" aria-hidden="true" />
+            </button>
           )}
         </header>
         <div className="s7-window__content">
@@ -94,11 +106,14 @@ export const Window = memo(function Window({ win, active }: { win: WindowState; 
           <div
             className="s7-window__grow"
             role="presentation"
+            onClick={touchTarget}
             onPointerDown={(e) => {
               const { width, height } = win;
               startDrag(e, (dx, dy) => resize(win.id, width + dx, height + dy));
             }}
-          />
+          >
+            <span className="s7-hit" aria-hidden="true" />
+          </div>
         )}
       </section>
       {preview && (

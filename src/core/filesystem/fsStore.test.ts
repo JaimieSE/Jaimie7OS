@@ -1,6 +1,6 @@
 import { db } from '../persistence/db';
 import { exclusive, replaceEverything, useFsStore } from './fsStore';
-import { children, FsError, planMove, planRename, ROOT, TRASH, type FsNode } from './tree';
+import { children, FsError, planAddFile, planCreateFolder, planMove, planRename, ROOT, TRASH, type FsNode } from './tree';
 
 const fs = () => useFsStore.getState();
 const byName = (name: string) => Object.values(fs().tree).find((n) => n.name === name)!;
@@ -305,6 +305,29 @@ describe('filesystem store: batch', () => {
       ]),
     ).rejects.toThrow(FsError);
     expect(node(docs.id).name).toBe('Documents');
+    expect(await storedNodes()).toEqual(before);
+  });
+
+  it('writes file contents in the same change', async () => {
+    await fs().load();
+    const folderId = crypto.randomUUID();
+    const fileId = crypto.randomUUID();
+    const bytes = text('hello');
+    await fs().batch([
+      (t, now) => planCreateFolder(t, ROOT, folderId, now, 'Box'),
+      (t, now) => planAddFile(t, folderId, fileId, 'a.txt', bytes.length, 'text', now),
+    ], [[fileId, bytes]]);
+    await freshLoad();
+    expect(node(fileId)).toMatchObject({ name: 'a.txt', parentId: folderId });
+    expect(decode(await fs().readFile(fileId))).toBe('hello');
+  });
+
+  it('refuses contents that match no new file, or the wrong size, and changes nothing', async () => {
+    await fs().load();
+    const before = await storedNodes();
+    const fileId = crypto.randomUUID();
+    await expect(fs().batch([(t, now) => planAddFile(t, ROOT, fileId, 'a.txt', 3, 'text', now)], [[fileId, text('hello')]])).rejects.toThrow(FsError);
+    await expect(fs().batch([], [[crypto.randomUUID(), text('x')]])).rejects.toThrow(FsError);
     expect(await storedNodes()).toEqual(before);
   });
 });

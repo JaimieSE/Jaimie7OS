@@ -1,12 +1,12 @@
 # Privacy
 
-SEVEN OS is local-first. It runs entirely in your browser and has no server of its own.
+SEVEN OS is local-first. It runs entirely in your browser and has no server of its own. It is published at https://jaimiese.github.io/Jaimie7OS/ as its owner's public portfolio.
 
 ## What is stored
 
 SEVEN OS stores data in your browser's IndexedDB, in a database named `seven-os`:
 
-- Settings (table `kv`): theme, desktop pattern, menu blinking, whether alert sounds are on, positions of desktop icons, icon size, the menu bar clock's options (shown or hidden, 12- or 24-hour, seconds), and whether desktop pets and the time-of-day wallpaper are on.
+- Settings (table `kv`): theme, desktop pattern, menu blinking, whether alert sounds are on, positions of desktop icons, icon size, the menu bar clock's options (shown or hidden, 12- or 24-hour, seconds), and whether desktop pets and the time-of-day wallpaper are on. Two portfolio flags are kept there too: `portfolioSeeded` (which version of the portfolio was copied to your disk) and `welcomeShown` (whether the Welcome window has opened once).
 - Files and folders (table `nodes`): each item's name, kind, size, detected format, the folder it is in, creation and modification dates, and for items in the Trash the folder they came from.
 - File contents (table `contents`): the bytes of every file you import or save in Text Editor, Code Editor, Paint or Photo Editor, including files in the Trash until you empty it.
 
@@ -14,11 +14,15 @@ Text Editor, Code Editor, Paint and Photo Editor save documents, pictures and ph
 
 A fresh disk starts with a System Folder, a Documents folder and a welcome note.
 
+## The portfolio
+
+On your first visit SEVEN OS copies the owner's portfolio (text, pictures and a video, fetched from the same site) into a Portfolio folder on your disk, and opens the Welcome window. This is the owner's own public information, the same as on their JaimiePort site; nothing about you is in it. The copy is yours: whatever you change, move or delete stays in your browser and is never sent anywhere, and Restore Portfolio adds a fresh copy. Welcome's links (to the owner's profiles, email and PDFs on the JaimiePort site) open in a new tab only when you click them; SEVEN OS doesn't load them before then.
+
 The time-of-day wallpaper reads only your computer's clock. It uses fixed times for dawn, day, dusk and night, so it never asks for or uses your location. Where the desktop pet is and what it is doing is kept only in memory.
 
 ## Offline cache
 
-After your first visit, the browser's Cache Storage keeps a copy of SEVEN OS's own app files (its page, scripts, styles, font and icons) so it can start without a network. It holds only those files, never your files, settings or anything you type, which stay in IndexedDB. A new version replaces the cache on your next online visit. Clearing site data for the site removes it.
+After your first visit, the browser's Cache Storage keeps a copy of SEVEN OS's own app files (its page, scripts, styles, font and icons) so it can start without a network. The portfolio's files are not cached there, since they are already on your disk. It holds only those files, never your files, settings or anything you type, which stay in IndexedDB. A new version replaces the cache on your next online visit. Clearing site data for the site removes it.
 
 ## Import, export and backup
 
@@ -31,9 +35,11 @@ A backup is a plain JSON file containing everything: every file's name and conte
 - No accounts or sign-in.
 - No analytics, telemetry, tracking or cookies.
 - No cloud sync. Nothing is sent to the project or anyone else.
-- No network requests are made by SEVEN OS itself. The site's Content-Security-Policy limits connections to the site's own origin.
+- SEVEN OS makes no network requests except to its own site, for its own files and the portfolio. The site's Content-Security-Policy limits connections to the site's own origin.
 
-The host that serves the site (for example Cloudflare Pages) may keep standard request logs, such as IP addresses, as any web host does.
+The host that serves the site, GitHub Pages, may keep standard request logs, such as IP addresses, as any web host does. Sites you open from Welcome's links have their own privacy terms.
+
+The site shares its web origin (`jaimiese.github.io`) with the owner's JaimiePort site, so the browser treats their stored data as one site's: clearing site data for one clears it for both.
 
 ## How long data lasts
 

@@ -1,0 +1,71 @@
+{
+  "name": "Jaimie Ngu",
+  "eyebrow": "Product Engineering Portfolio",
+  "headline": "I wire robots together, then make them think.",
+  "summary": "Engineering Product Development student at SUTD, specialising in Robotics with a Minor in AI, who builds robots end to end: the wiring and firmware, the navigation and mapping, and the tools that show what the robot is thinking. Most recently, autonomous navigation for a quadruped rescue robot whose onboard computer was overheating to 100 °C.",
+  "lookingFor": "Graduating May 2027 and looking for full-time roles in robotics, automation and product engineering. Open to working abroad or remotely.",
+  "roles": [
+    "Automation Engineer",
+    "Robotics Engineer",
+    "FDM Enthusiast"
+  ],
+  "statistics": [
+    {
+      "value": "55/100",
+      "label": "Legged Robot Challenge",
+      "detail": "Ground score with fully autonomous locomotion, no teleoperation (SUTD, Nov 2026)"
+    },
+    {
+      "value": "6",
+      "label": "Engineering projects",
+      "detail": "Lite3, DalLegs, The Hive, the colonoscopy antenna, a motor drive and PDFbot"
+    },
+    {
+      "value": "10+",
+      "label": "Root cause analyses",
+      "detail": "Written during my Innowave Tech internship"
+    },
+    {
+      "value": "3",
+      "label": "Countries",
+      "detail": "Studied and competed in Singapore, China and Taiwan"
+    }
+  ],
+  "photo": "portfolio/photo.jpg",
+  "links": [
+    {
+      "label": "LinkedIn",
+      "url": "https://www.linkedin.com/in/jaimie-ngu"
+    },
+    {
+      "label": "GitHub",
+      "url": "https://github.com/JaimieSE"
+    },
+    {
+      "label": "Email",
+      "url": "mailto:ngujaimie@gmail.com"
+    }
+  ],
+  "simpleView": {
+    "label": "Simple view",
+    "url": "https://jaimiese.github.io/JaimiePort/"
+  },
+  "papers": [
+    {
+      "label": "DalLegs poster",
+      "url": "https://jaimiese.github.io/JaimiePort/assets/POSTER.pdf"
+    },
+    {
+      "label": "DalLegs paper",
+      "url": "https://jaimiese.github.io/JaimiePort/assets/30.007%20paper.pdf"
+    },
+    {
+      "label": "The Hive poster",
+      "url": "https://jaimiese.github.io/JaimiePort/assets/3dposter.pdf"
+    },
+    {
+      "label": "Antenna poster",
+      "url": "https://jaimiese.github.io/JaimiePort/assets/AntennaPoster.pdf"
+    }
+  ]
+}

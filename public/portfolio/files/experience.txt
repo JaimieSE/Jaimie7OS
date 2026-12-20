@@ -1,0 +1,36 @@
+Experience
+My work spans software implementation, robotics and project delivery.
+
+Automation Engineer Intern
+Innowave Tech Pte Ltd
+Aug 2025 to Jan 2026
+
+What came of it
+---------------
+• Modelled a replacement IPC (industrial PC) casing for an outsourced part approaching end of life, iterating on existing designs and drafting the engineering drawings sent to manufacturers.
+• Wrote 10+ root cause analyses (RCAs) for system failures, each with proposed fixes.
+• Worked with semiconductor stakeholders on requirements for automation systems that improve processes in cleanroom environments.
+
+What I did
+----------
+• Assisted with system testing.
+• Supported troubleshooting of hardware and wiring issues.
+• Prepared technical reports and updated project logistics.
+• Prepared 3D models and engineering drawings for part manufacturing.
+• Liaised with major stakeholders and handled meetings to discuss project progress and requirements.
+• Documented root cause analyses for system failures and proposed solutions.
+
+Tools: Fusion 360, Excel, Word, PowerPoint
+
+3D Print Farm Manager
+VEXU Robotics Team, SOAR (SUTD Organisation of Autonomous Robotics)
+June 2024 to Dec 2024
+
+What I did
+----------
+• Maintained the team's 3D printers and kept the farm running.
+• Optimised prints and print settings.
+• Tested filament types and printing parameters for break resistance.
+• Troubleshot printer and print failures.
+• Prepared 3D models for prototyping and part manufacturing.
+• Recycled failed prints with an in-house filament recycler.

@@ -161,17 +161,47 @@ Not done in Phase 6:
 - The multi-tab caveat from Phase 2 still applies.
 - PWA and offline support came later (see Cross-cutting items below).
 
-There is no Phase 7. PWA and offline support are now implemented on this branch. What remains is deployment to Cloudflare Pages, which needs the owner's approval.
+There is no Phase 7. PWA and offline support are implemented on this branch. SEVEN OS is now the owner's public portfolio, hosted on GitHub Pages (see Cross-cutting items below).
 
 ## Cross-cutting items
 
-### Deployment to Cloudflare Pages (after Phase 1, before Phase 2 is released)
+### Public portfolio on GitHub Pages (implemented on this branch)
 
-- Static build from `dist/` with `public/_headers` applied. `_headers` now also sends `Cache-Control: no-cache` for `/sw.js` and the manifest's content type.
-- Acceptance: the deployed site returns the CSP and other headers from `_headers`, loads with no CSP violations in the console, and makes no requests to other origins.
-- Deployment, publishing or making the repository public needs the owner's approval.
-- Deployed as a Cloudflare Worker with static assets: `wrangler.jsonc` serves `dist/` (build command `npm run build`, deploy command `npx wrangler deploy`). Workers static assets apply `public/_headers` the same way Pages does.
-- SEVEN OS is for the owner's use only: put the site (and Pages preview deployments) behind Cloudflare Access so only the owner can open it. The manifest link uses `crossorigin="use-credentials"` so installing still works behind the Access login. Access is the only gate; the app itself has no accounts.
+- SEVEN OS is public, at https://jaimiese.github.io/Jaimie7OS/. It replaces the private Cloudflare deployment below.
+- `.github/workflows/pages.yml` runs on every push to `main` (and by hand): `npm ci`, typecheck, lint, unit tests, `npm run build:pages`, then deploys `dist/` with GitHub's own Pages actions. It needs Settings > Pages > Source set to "GitHub Actions". The e2e suite is not run there; run `npm run e2e`, and once with `E2E_BASE=/Jaimie7OS/`, before pushing to `main`.
+- The site lives under `/Jaimie7OS/`. `vite.config.ts` takes the base path from `SEVEN_BASE`, else `/Jaimie7OS/` for `--mode pages`, else `/`, and checks it with `sitePath` (`src/pwa/hosting.ts`). The manifest uses relative paths, and the service worker is registered at the base path and scoped to it.
+- Pages can't send `public/_headers`, so every build carries the same Content-Security-Policy in a `<meta>` tag (without `frame-ancestors`, which `<meta>` can't carry) and a `no-referrer` meta tag. The other headers aren't sent on Pages (see [SECURITY.md](../SECURITY.md)).
+- Acceptance: `tests/e2e/pages.spec.ts` checks the meta policy, that it alone blocks inline script, the manifest and worker scope under the base path, and starting offline there.
+- Deploying, publishing or changing the repository's visibility still needs the owner's approval; pushing to `main` deploys.
+
+### Portfolio content (implemented on this branch)
+
+- `tools/import-portfolio.mjs` builds `public/portfolio/` (a manifest, the files it lists and a photo) and `src/portfolio/profile.json` from a clone of the owner's JaimiePort repository.
+- On a first visit, `src/portfolio/seed.ts` copies the files into a "Portfolio" folder in Seven HD, checked and written as one change, and opens the Welcome app. Welcome shows the owner's profile and links, and has Restore Portfolio, which adds a fresh copy.
+- Acceptance: `tests/e2e/portfolio.spec.ts` checks the first visit, the folder's contents opening in their apps, that the next visit opens neither Welcome nor a second copy, Restore Portfolio, and Welcome on a phone-sized screen; links are shown but never fetched.
+
+Not done:
+
+- A new portfolio version never replaces a visitor's existing Portfolio folder; they are told and can choose Restore Portfolio.
+- Posters and papers (PDFs) are links to the JaimiePort site, since SEVEN OS has no PDF viewer.
+
+### Video Player (implemented on this branch)
+
+- Plays MP4 files from Seven HD with the browser's own controls. `detectFormat` recognises MP4 video by its `ftyp` box and brand (`mp4`); audio-only M4A and HEIC or AVIF images are not MP4 video.
+- Not done: no other video formats, no playlist. Whether a file plays depends on the browser's codecs.
+
+### Touch screens (implemented on this branch)
+
+- On phones and tablets a tap opens desktop icons and Finder items, and a long press shows the desktop's or an icon's context menu (`src/hooks/useLongPress.ts`). In Finder a long press only selects, so items are moved with Edit > Cut and Edit > Paste.
+- `src/shell/touch.css` makes hit areas larger only under `@media (pointer: coarse)`; the menu bar stays 20 pixels, with larger invisible hit areas. Nothing changes with a mouse.
+- Acceptance: `tests/e2e/touch.spec.ts` runs on an emulated Pixel 7 in Chromium. Not tested on Safari or other WebKit browsers.
+- Not done: dragging items is built for a mouse; with a finger, move items with Edit > Cut and Paste.
+
+### Deployment to Cloudflare (historical, superseded)
+
+- This was the owner's private instance: a Cloudflare Worker with static assets (`wrangler.jsonc`, deploy command `npx wrangler deploy`) behind Cloudflare Access. The owner no longer uses it, and the site is now public on GitHub Pages, so the earlier rule that SEVEN OS is for the owner's use only, with Access as the only gate, no longer applies.
+- `wrangler.jsonc` is still in the repository but unused unless someone deploys it again. Hosts that apply `public/_headers` (Cloudflare Workers static assets or Pages) would also send the headers GitHub Pages can't.
+- The manifest link still has `crossorigin="use-credentials"`, from the Access login; on GitHub Pages it is harmless.
 
 ### PWA and offline support (implemented on this branch, not yet released)
 

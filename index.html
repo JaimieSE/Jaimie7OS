@@ -3,9 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- GitHub Pages can't send headers: the build adds public/_headers' Content-Security-Policy as a <meta> tag after the charset. -->
+    <meta name="referrer" content="no-referrer" />
     <meta name="description" content="SEVEN OS, a System 7-inspired desktop that runs in your browser." />
     <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml" />
-    <!-- use-credentials: behind Cloudflare Access the manifest request needs the login cookie. -->
+    <!-- use-credentials: keeps installing working if the site is ever put behind a login (e.g. Cloudflare Access); harmless otherwise. -->
     <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
     <meta name="theme-color" content="#ffffff" />
     <title>SEVEN OS</title>

@@ -1,0 +1,103 @@
+DalLegs
+SUTD Engineering Design Innovation, 30.007
+
+A wall cleaning robot to automate the cleaning process in hard-to-reach areas of HDB flats.
+
+DalLegs is a wall-cleaning robot for hard-to-reach areas of HDB flats. Instead of a conventional gondola, it hangs from two ropes driven by winches and moves across the vertical surface using G-code navigation, while a camera and AI model judge how dirty each area is.
+
+At a glance
+-----------
+• 26 Nm: Winch torque
+• 63.6%: AI validation accuracy
+• 0.511: mAP@50
+• 8: Team members
+• 4 months: Project duration
+
+My role
+-------
+• Owned firmware and electrical integration across the robotic system.
+• Configured FluidNC using YAML and generated G-code to navigate the robot across a vertical plane using two suspension ropes.
+• Implemented software control logic on physical hardware and coordinated communication between the Raspberry Pi 5 and ESP32 controllers.
+• Calculated the system power budget, selected suitable power delivery, and completed the electrical wiring.
+
+Constraints
+-----------
+• Deliver reliable two-rope navigation across a vertical cleaning plane.
+• Navigate around façade protrusions of approximately 0.3 m.
+• Clean a 1 mm layer of peanut-butter test material from a concrete surface.
+• Limit water use to 5 L/min and clean a 1 m × 1 m area in under 20 minutes.
+• Reach ledge corners while applying approximately 0.5–5 N of brush pressure.
+• Retain at least 60% live-feed prediction accuracy for AI-assisted cleaning.
+• Produce a working prototype suitable for live demonstration to stakeholders.
+• Validate market demand and commercial viability alongside the engineering proof of concept.
+
+Decisions
+---------
+• Used a purpose-built two-rope winch system instead of a conventional gondola, reducing calculated torque demand and projected hardware cost.
+• Balanced cleaning throughput against water use by limiting flow to 5 L/min while targeting a 1 m × 1 m area in under 20 minutes.
+• Retained AI-assisted dirt classification to reduce dependence on operator judgement, accepting lower reliability while the training dataset remained limited.
+• Selected aluminium for water-jetted structural parts, PLA for rapid prototypes, brass standoffs and galvanised-steel winch hooks; nylon or TPU were identified for future tougher printed parts.
+
+Testing
+-------
+• Used finite-element analysis to evaluate displacement, stress and strain under calculated cable tension.
+• Modelled a 20 m anchor spacing, 1.5 m roof-to-winch height and 2 cm spool radius to estimate peak cable tension and motor torque.
+• Tested brush speed, water pressure and cleaning speed to identify effective operating conditions.
+• Compared AI-predicted dirt labels against manually assigned labels and calculated precision, recall, F1 and mAP metrics.
+• Validated navigation through web controls using FluidNC.
+• Tested MQTT communication between the Raspberry Pi 5 and ESP32 controllers on the rig.
+
+Results
+-------
+• ~1,300 N: Calculated maximum cable tension
+• 26 Nm: Calculated winch torque requirement
+• SGD 270–810: Estimated DalLegs system cost
+• 63.6%: Validation accuracy (7 of 11 samples)
+• 0.835: Highest AI precision
+• 0.480: Highest AI recall
+• 0.511: mAP@50 (mean Average Precision at 50% IoU)
+• 0.332: mAP@50–95
+
+Outcome
+-------
+• The full-scale feasibility study found that the proposed structure could withstand the calculated cable forces. The custom system required an estimated 26 Nm of winch torque, supported a 5–50 kg operating range, and had a projected cost of SGD 270–810 compared with SGD 4,000–8,000 for a conventional gondola winch.
+• The integrated prototype was presented in a live stakeholder showcase with navigation, cleaning, embedded control and AI-assisted dirt classification brought together as one system.
+
+What I would change
+-------------------
+• The largest limitation was the AI dataset. With only 11 validation samples and subjective dirt-class labels, the model over-predicted heavy and light classes and achieved 63.6% overall validation accuracy. The next iteration requires more balanced data, clearer labelling criteria and additional real-world samples.
+
+What I learned
+--------------
+• A mechanically feasible system still requires validation across controls, cleaning performance, perception and communications, not only structural analysis.
+• The AI model over-predicted heavy and light dirt classes; class balance, larger datasets and more consistent labelling are necessary for reliable deployment.
+• The medium dirt class produced reliable predictions when detected but suffered low recall, showing why accuracy alone is not sufficient for evaluating the model.
+• Early quantitative comparison against commercial gondolas helped justify the custom architecture: 26 Nm calculated torque versus 80–200 Nm, and a substantially lower estimated cost.
+
+Parts
+-----
+• Computer Vision: Using YOLOv8 and OpenCV to detect the severity of dirt, the robot can adjust pressure and cleaning speed accordingly.
+• Microcontroller Unit: ESP32-based control system that manages motor coordination.
+• Motorized Brushes: High-speed brushes powered by DC motors for effective cleaning action on various wall surfaces.
+• Navigation System: Using a central Raspberry Pi system to communicate with the ESP32 on the testing rig, the robot can navigate planar surfaces using G-code with the help of NEMA 32 stepper motors.
+
+Tools
+-----
+• Languages: C++, Arduino, Python, HTML, CSS, JavaScript, G-code
+• Software: Fusion 360, Arduino IDE, VS Code, Computer Vision
+• Firmware: GRBL, Marlin, ESP32, Raspberry Pi
+
+Poster and paper
+----------------
+• Poster: https://jaimiese.github.io/JaimiePort/assets/POSTER.pdf
+• Paper: https://jaimiese.github.io/JaimiePort/assets/30.007%20paper.pdf
+
+In this folder
+--------------
+• DalLegsModel.png: Main DalLegs Robot Model - The complete assembled robot with its cleaning mechanism
+• DalLegsBody.png: Robot Body - The main chassis of the robot, designed to house the microcontroller and other electronic components
+• DalLegsBrush.png: Motorized Brush Assembly - The cleaning mechanism that includes high-speed brushes and split nozzles for effective cleaning
+• DalLegsArm.png: Articulated Arm - The robotic arm that allows the brushes to reach different angles and surfaces with two positional degrees of freedom
+• Web interface.png: Web Interface - The user interface for controlling and monitoring the robot's operations remotely
+• Circuitmng.jpg: Circuit Management System - Brief view of the microcontroller unit and electrical connections that power the robot
+• showcase.jpg: Live Demonstration - The robot in action during testing on vertical surfaces

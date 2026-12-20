@@ -1,0 +1,45 @@
+/*
+ * Touch screens (phones and tablets). Nothing here changes how SEVEN OS looks with a mouse:
+ * the rules either have no visual effect or sit inside @media (pointer: coarse).
+ *
+ * The menu bar stays 20px (MENU_BAR_HEIGHT, which window geometry depends on). Its titles,
+ * like the window boxes and the grow box, get a larger invisible hit area instead: an
+ * .s7-hit span that is only displayed on coarse pointers.
+ */
+
+/* No double-tap zoom, iOS callout or text selection on the desktop surfaces a finger presses. */
+html, body, .s7-desktop { touch-action: manipulation; }
+body { -webkit-tap-highlight-color: transparent; -webkit-user-select: none; }
+.s7-window__content { -webkit-user-select: text; }
+.s7-menubar, .s7-menu, .s7-desktop, .s7-desktop-icon, .s7-finder__item, .s7-finder__list tbody tr {
+  -webkit-touch-callout: none;
+}
+.s7-finder__item, .s7-finder__list tbody tr { -webkit-user-select: none; user-select: none; }
+
+.s7-hit { display: none; }
+
+@media (pointer: coarse) {
+  .s7-hit { display: block; position: absolute; }
+
+  /* Menu bar: 32px tall hit areas that reach 13px below the 20px bar. */
+  .s7-menubar__title { position: relative; }
+  .s7-menubar__title > .s7-hit { top: 0; left: 50%; width: max(100%, 32px); height: 32px; translate: -50% 0; }
+
+  /* Menus: taller rows, and a long menu scrolls instead of running off a short screen. */
+  .s7-menu__item { min-height: 36px; }
+  .s7-menu { max-height: calc(100dvh - var(--s7-menubar-h) - 8px); overflow-y: auto; overscroll-behavior: contain; }
+
+  /* Windows: a taller title bar to drag by, and 36px hit areas round the close, zoom and grow boxes. */
+  .s7-window__titlebar { min-height: 32px; }
+  .s7-window__titlebar > .s7-window__box { top: 50%; translate: 0 -50%; }
+  .s7-window__box > .s7-hit { left: 50%; top: 50%; width: 36px; height: 36px; translate: -50% -50%; }
+  .s7-window__grow > .s7-hit { right: 0; bottom: 0; width: 36px; height: 36px; }
+
+  /* Icons: the art stays 16 or 32px; the button reaches further below it. */
+  .s7-desktop-icon, .s7-finder__item { min-height: 44px; }
+  .s7-finder__list td { padding-top: 9px; padding-bottom: 9px; }
+
+  /* Controls. */
+  .s7-button { min-height: 36px; }
+  .s7-choice { min-height: 32px; }
+}
