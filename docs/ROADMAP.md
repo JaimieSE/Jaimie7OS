@@ -177,8 +177,9 @@ There is no Phase 7. PWA and offline support are implemented on this branch. SEV
 ### Portfolio content (implemented on this branch)
 
 - `tools/import-portfolio.mjs` builds `public/portfolio/` (a manifest, the files it lists and a photo) and `src/portfolio/profile.json` from a clone of the owner's JaimiePort repository.
-- On a first visit, `src/portfolio/seed.ts` copies the files into a "Portfolio" folder in Seven HD, checked and written as one change, and opens the Welcome app. Welcome shows the owner's profile and links, and has Restore Portfolio, which adds a fresh copy.
-- Acceptance: `tests/e2e/portfolio.spec.ts` checks the first visit, the folder's contents opening in their apps, that the next visit opens neither Welcome nor a second copy, Restore Portfolio, and Welcome on a phone-sized screen; links are shown but never fetched.
+- On a first visit, `src/portfolio/seed.ts` copies the files into a "Portfolio" folder in Seven HD, checked and written as one change, and opens the Welcome app. Welcome shows the owner's profile, a card for each project and links, and has Take the Tour and Restore Portfolio, which adds a fresh copy.
+- The Tour app walks a visitor through the work in six steps, opening real windows (the featured project's Read Me and video, another project, About Me, Skills and Experience, the Portfolio folder) and closing each step's windows on the next.
+- Acceptance: `tests/e2e/portfolio.spec.ts` checks the first visit, the folder's contents opening in their apps, that the next visit opens neither Welcome nor a second copy, Restore Portfolio, and Welcome on a phone-sized screen; links are shown but never fetched. `tests/e2e/tour.spec.ts` steps through the Tour and opens a project card.
 
 Not done:
 

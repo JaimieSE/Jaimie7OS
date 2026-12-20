@@ -44,6 +44,7 @@ Phase 4 adds:
 - An Edit menu: Cut, Copy and Paste (Option+X, C, V) work in text fields and on Finder items, so files and folders can be copied or moved by pasting. Undo (Option+Z) reverses recent Finder changes such as Rename, Move to Trash and Paste.
 - Window snapping: window edges line up with the screen and other windows, and dragging to the left or right edge (or Special > Snap Window Left or Right) fills that half of the screen.
 - Four desktops, chosen from the Special menu, each with its own windows.
+- Open windows come back after a reload or on your next visit, where you left them, on the same desktops and with unsaved text still in them.
 - Find (File > Find…, Option+G): finds items by name and text documents by what they say.
 - Short notifications in the corner, for example when a backup is saved. They stay inside SEVEN OS; the browser's notifications are never used.
 - A Keyboard Shortcuts window, in the SEVEN menu, listing every shortcut.
@@ -69,7 +70,8 @@ Offline support: after one visit, SEVEN OS starts without a network, and the bro
 
 Portfolio release:
 
-- Welcome: who the owner is, links, and posters and papers (on the owner's JaimiePort site). Restore Portfolio adds a fresh copy of the Portfolio folder. It opens by itself on a first visit and from its desktop icon.
+- Welcome: who the owner is, a card for each project (opening one opens its Read Me and pictures), links, and posters and papers (on the owner's JaimiePort site). Restore Portfolio adds a fresh copy of the Portfolio folder. It opens by itself on a first visit and from its desktop icon.
+- Tour: a guided tour in six steps (Take the Tour in Welcome, or its desktop icon). Each step opens real windows, the featured project's Read Me and video, another project, About Me, Skills and Experience, the Portfolio folder, and closes the last step's.
 - Video Player: plays MP4 files with the browser's own controls.
 - Touch screens: one tap opens an icon or Finder item, a long press shows the desktop's or an icon's menu, and on phones and tablets the menus, window boxes and icons have larger hit areas. Move Finder items with Edit > Cut and Paste.
 

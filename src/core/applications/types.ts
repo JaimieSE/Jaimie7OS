@@ -35,4 +35,9 @@ export interface AppManifest {
   menus?: (ctx: AppContext) => Partial<Record<AppMenuName, MenuItem[]>>;
   /** True when closing this window would lose work. The shell then asks before closing. */
   hasUnsavedChanges?: (data: WindowData) => boolean;
+  /**
+   * Window data for a window reopened on the next visit (see core/windows/session.ts), or null to
+   * leave it closed. Defaults to the data as it was. Use it to drop state that lived outside `data`.
+   */
+  restoreData?: (data: WindowData) => WindowData | null;
 }

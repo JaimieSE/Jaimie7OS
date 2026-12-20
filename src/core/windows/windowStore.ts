@@ -3,6 +3,7 @@ import { registry } from '../applications/registry';
 import type { WindowData } from '../applications/types';
 import { validDesktop } from './desktops';
 import { clampRect, MENU_BAR_HEIGHT, viewportSize, type Rect } from './geometry';
+import type { Session } from './session';
 import { halfRect, type HalfSide } from './snap';
 
 export interface WindowState extends Rect {
@@ -42,6 +43,11 @@ interface WindowStore {
   switchDesktop: (n: number) => void;
   /** Puts a window on another desktop. The current desktop stays shown. */
   moveToDesktop: (id: string, n: number) => void;
+  /**
+   * Reopens saved windows (from `parseSession`) in front of any open ones, with new ids.
+   * Sizes and limits come from each app's current manifest and every rect is clamped to the screen.
+   */
+  restore: (session: Session) => void;
 }
 
 const CASCADE = 22;
@@ -130,6 +136,40 @@ export const useWindowStore = create<WindowStore>()((set, get) => {
     },
 
     moveToDesktop: (id, n) => update(id, (w) => ({ ...clamp(w, w), desktop: validDesktop(n) })),
+
+    restore(session) {
+      let { nextZ, nextId } = get();
+      const windows = [...get().windows];
+      for (const saved of [...session.windows].sort((a, b) => a.z - b.z)) {
+        const app = registry.get(saved.appId);
+        if (!app || (app.singleInstance && windows.some((w) => w.appId === app.id))) continue;
+        let data: WindowData | null;
+        try {
+          data = app.restoreData ? app.restoreData(saved.data) : saved.data;
+        } catch {
+          data = null;
+        }
+        if (typeof data !== 'object' || data === null || Array.isArray(data)) continue;
+        const { minWidth, minHeight, resizable = true } = app.window;
+        const min = { width: minWidth, height: minHeight };
+        const vp = viewportSize();
+        windows.push({
+          id: `win-${nextId}`,
+          appId: app.id,
+          ...clampRect(resizable ? saved : { ...saved, width: app.window.width, height: app.window.height }, min, vp),
+          minWidth,
+          minHeight,
+          resizable,
+          z: nextZ,
+          desktop: validDesktop(saved.desktop),
+          unzoomed: saved.unzoomed && resizable ? clampRect(saved.unzoomed, min, vp) : null,
+          data,
+        });
+        nextZ += 1;
+        nextId += 1;
+      }
+      set({ windows, nextZ, nextId, currentDesktop: validDesktop(session.currentDesktop) });
+    },
   };
 });
 

@@ -35,6 +35,7 @@ SEVEN OS is a Macintosh System 7-inspired, local-first desktop that runs in the 
 - Terminal paths go through `resolve.ts`; Terminal input is parsed by its own tokenizer against an allowlist, and `rm` only moves to the Trash.
 - Finder changes go through `undoable` (`core/filesystem/undoStore.ts`) so Edit > Undo can reverse them.
 - `WindowState` has a `desktop` (1 to 4); new windows open on `currentDesktop`. Check untrusted numbers with `validDesktop`.
+- Open windows (with their `data`) are saved to kv `windowSession` and reopened on the next visit (`core/windows/session.ts`, `sessionPersistence.ts`); keep window data small JSON, and use manifest `restoreData` when state lives outside it.
 - Offline support lives in `src/pwa/`; the build writes `dist/sw.js`, registered only in production builds. The worker caches only same-origin build files. Don't add other caching, other origins or requests of its own.
 - Use `notify()` (`core/notifications`) for in-app messages that need no answer; never the browser Notification API.
 - The clipboard (`core/clipboard`) is in memory. The system clipboard is only written, as text, through `copyTextToSystem`, on a user gesture; never read it.

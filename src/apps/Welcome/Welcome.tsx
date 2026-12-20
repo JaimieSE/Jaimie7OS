@@ -1,20 +1,12 @@
 import { useId, useState } from 'react';
 import { Button } from '../../components/ui/controls';
 import { attempt } from '../../core/dialogs/alertStore';
-import { PROFILE, safeUrl, type Profile, type ProfileLink } from '../../portfolio/profile';
+import { useWindowStore } from '../../core/windows/windowStore';
+import { ExternalLink } from '../../portfolio/ExternalLink';
+import { openProject } from '../../portfolio/open';
+import { PROFILE, type Profile } from '../../portfolio/profile';
 import { openPortfolio, restorePortfolio } from '../../portfolio/seed';
 import './welcome.css';
-
-/** A link that opens outside SEVEN OS. Anything but https: or mailto: is not rendered at all. */
-export function ExternalLink({ link }: { link: ProfileLink }) {
-  const href = safeUrl(link.url);
-  if (!href) return null;
-  return (
-    <a className="s7-welcome__link" href={href} target="_blank" rel="noopener noreferrer">
-      {link.label}
-    </a>
-  );
-}
 
 export function Welcome() {
   return <WelcomeContent profile={PROFILE} />;
@@ -23,6 +15,7 @@ export function Welcome() {
 export function WelcomeContent({ profile }: { profile: Profile }) {
   const [busy, setBusy] = useState(false);
   const papersId = useId();
+  const projectsId = useId();
   const links = profile.simpleView ? [...profile.links, profile.simpleView] : profile.links;
 
   const restore = async () => {
@@ -48,10 +41,36 @@ export function WelcomeContent({ profile }: { profile: Profile }) {
       {profile.summary && <p>{profile.summary}</p>}
 
       <div className="s7-welcome__actions">
-        <Button isDefault onClick={() => openPortfolio()}>Open Portfolio Folder</Button>
+        <Button isDefault onClick={() => useWindowStore.getState().open('tour')}>Take the Tour</Button>
+        <Button onClick={() => openPortfolio()}>Open Portfolio Folder</Button>
         <Button disabled={busy} onClick={() => void restore()}>Restore Portfolio</Button>
       </div>
-      <p className="s7-welcome__note">The Portfolio folder in Seven HD has my projects, pictures and a video. Restore Portfolio adds a fresh copy.</p>
+      <p className="s7-welcome__note">The tour opens my work one window at a time. Everything is also in the Portfolio folder in Seven HD; Restore Portfolio adds a fresh copy.</p>
+
+      {profile.projects.length > 0 && (
+        <section aria-labelledby={projectsId}>
+          <h3 id={projectsId} className="s7-welcome__heading">Projects</h3>
+          <ul className="s7-welcome__cards">
+            {profile.projects.map((p, i) => (
+              <li key={p.folder}>
+                <button
+                  type="button"
+                  className="s7-welcome__card"
+                  aria-label={p.name}
+                  aria-describedby={`${projectsId}-${i}`}
+                  onClick={() => openProject(p)}
+                >
+                  <strong className="s7-welcome__card-name">{p.name}</strong>
+                  <span id={`${projectsId}-${i}`} className="s7-welcome__card-text">
+                    {p.meta && <span className="s7-welcome__card-meta">{p.meta}</span>}
+                    {p.blurb && <span className="s7-welcome__card-blurb">{p.blurb}</span>}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {links.length > 0 && (
         <nav aria-label="Links">

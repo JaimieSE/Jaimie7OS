@@ -6,7 +6,7 @@ SEVEN OS is local-first. It runs entirely in your browser and has no server of i
 
 SEVEN OS stores data in your browser's IndexedDB, in a database named `seven-os`:
 
-- Settings (table `kv`): theme, desktop pattern, menu blinking, whether alert sounds are on, positions of desktop icons, icon size, the menu bar clock's options (shown or hidden, 12- or 24-hour, seconds), and whether desktop pets and the time-of-day wallpaper are on. Two portfolio flags are kept there too: `portfolioSeeded` (which version of the portfolio was copied to your disk) and `welcomeShown` (whether the Welcome window has opened once).
+- Settings (table `kv`): theme, desktop pattern, menu blinking, whether alert sounds are on, positions of desktop icons, icon size, the menu bar clock's options (shown or hidden, 12- or 24-hour, seconds), and whether desktop pets and the time-of-day wallpaper are on. Two portfolio flags are kept there too: `portfolioSeeded` (which version of the portfolio was copied to your disk) and `welcomeShown` (whether the Welcome window has opened once). The open windows are kept there as `windowSession`, so SEVEN OS reopens as you left it: which apps are open, their places, sizes and desktops, and each window's state, which includes text you typed but didn't save in Text Editor or Code Editor. Closing a window (or Restart or Shut Down) removes it from what is kept.
 - Files and folders (table `nodes`): each item's name, kind, size, detected format, the folder it is in, creation and modification dates, and for items in the Trash the folder they came from.
 - File contents (table `contents`): the bytes of every file you import or save in Text Editor, Code Editor, Paint or Photo Editor, including files in the Trash until you empty it.
 

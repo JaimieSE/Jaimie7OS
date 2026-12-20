@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useFsStore } from './core/filesystem/fsStore';
 import { useStorageStore } from './core/persistence/storageStore';
 import { useSettingsStore } from './core/settings/settingsStore';
+import { restoreSession } from './core/windows/sessionPersistence';
 import { Icon } from './components/ui/icons';
 import { Button } from './components/ui/controls';
 import { ContextMenu } from './shell/ContextMenu/ContextMenu';
@@ -18,13 +19,16 @@ export function App() {
   const { phase, setPhase } = useDesktopStore();
 
   useEffect(() => {
-    Promise.all([useSettingsStore.getState().load(), useFsStore.getState().load()]).finally(() => {
-      setPhase('running');
-      // Ask once per start for the browser to keep files even when the disk fills up.
-      void useStorageStore.getState().requestKeep();
-      // Copies the portfolio into Seven HD and opens Welcome on a first visit (src/portfolio/).
-      void startPortfolio();
-    });
+    Promise.all([useSettingsStore.getState().load(), useFsStore.getState().load()])
+      // Reopens the windows left open last time, before Welcome may open (core/windows/sessionPersistence.ts).
+      .finally(restoreSession)
+      .finally(() => {
+        setPhase('running');
+        // Ask once per start for the browser to keep files even when the disk fills up.
+        void useStorageStore.getState().requestKeep();
+        // Copies the portfolio into Seven HD and opens Welcome on a first visit (src/portfolio/).
+        void startPortfolio();
+      });
   }, [setPhase]);
 
   // Warn before the tab closes or reloads while a document has unsaved changes.

@@ -74,4 +74,43 @@ describe('Welcome', () => {
     await user.click(screen.getByRole('button', { name: 'Open Portfolio Folder' }));
     expect(useWindowStore.getState().windows.filter((w) => w.appId === 'finder')).toHaveLength(1);
   });
+
+  it('makes Take the Tour the default button, and it opens the Tour', async () => {
+    const user = userEvent.setup();
+    render(<Welcome />);
+    const tour = screen.getByRole('button', { name: 'Take the Tour' });
+    expect(tour).toHaveClass('s7-button--default');
+    expect(screen.getByRole('button', { name: 'Open Portfolio Folder' })).not.toHaveClass('s7-button--default');
+    await user.click(tour);
+    expect(useWindowStore.getState().windows.map((w) => w.appId)).toEqual(['tour']);
+  });
+
+  it('shows a card for each project, featured first, named for the project', () => {
+    render(<Welcome />);
+    const cards = within(screen.getByRole('region', { name: 'Projects' })).getAllByRole('button');
+    expect(cards.map((c) => c.getAttribute('aria-label'))).toEqual(PROFILE.projects.map((p) => p.name));
+    const lite3 = screen.getByRole('button', { name: 'Lite3 Autonomous Rescue Robot' });
+    expect(lite3).toHaveAccessibleDescription(expect.stringContaining('SUTD Legged Robot Challenge 2026'));
+  });
+
+  it('opens a project\'s Read Me and cover from its card', async () => {
+    const user = userEvent.setup();
+    const portfolio = await useFsStore.getState().createFolder(ROOT, 'Portfolio');
+    const projects = await useFsStore.getState().createFolder(portfolio, 'Projects');
+    const robot = await useFsStore.getState().createFolder(projects, 'Robot');
+    const readMe = await useFsStore.getState().addFile(robot, 'Read Me.txt', new TextEncoder().encode('Robot\n'));
+    const cover = await useFsStore.getState().addFile(robot, 'robot.png', new TextEncoder().encode('x'));
+    const profile = { ...parseProfile({ name: 'X' }), projects: [{ name: 'Robot', folder: 'Robot', blurb: 'Walks.', meta: 'Class', cover: 'robot.png', video: '' }] };
+    render(<WelcomeContent profile={profile} />);
+    await user.click(screen.getByRole('button', { name: 'Robot' }));
+    expect(useWindowStore.getState().windows.map((w) => [w.appId, w.data.fileId])).toEqual([['text-editor', readMe], ['image-viewer', cover]]);
+  });
+
+  it('says so when a card\'s project can\'t be found', async () => {
+    const user = userEvent.setup();
+    render(<Welcome />);
+    await user.click(screen.getByRole('button', { name: 'DalLegs' }));
+    expect(useNotificationStore.getState().notices.map((n) => n.message)).toEqual(['The Portfolio folder can\'t be found.']);
+    expect(useWindowStore.getState().windows).toEqual([]);
+  });
 });

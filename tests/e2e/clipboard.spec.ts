@@ -13,7 +13,8 @@ async function reload(page: Page) {
 
 async function openDocuments(page: Page) {
   await openIcon(page, 'hd', 'finder');
-  await item(finderAt(page, 'Seven HD'), 'Documents').dblclick();
+  // After a reload the windows left open come back, so use the newest Seven HD window.
+  await item(finderAt(page, 'Seven HD').last(), 'Documents').dblclick();
   const docs = finderAt(page, 'Documents');
   await expect(docs).toBeVisible();
   return docs;
@@ -66,7 +67,7 @@ test('Copy and Paste in Finder duplicate a file, and the copy survives a reload'
   const again = await openDocuments(page);
   await expect(item(again, 'Welcome 2.txt')).toBeVisible();
   await item(again, 'Welcome 2.txt').dblclick();
-  const editor = page.locator('section.s7-window[data-app-id="text-editor"][aria-label="Welcome 2.txt"]');
+  const editor = page.locator('section.s7-window[data-app-id="text-editor"][aria-label="Welcome 2.txt"]').last();
   await expect(editor.getByRole('textbox')).toHaveValue(/^Welcome to SEVEN OS\./);
 });
 

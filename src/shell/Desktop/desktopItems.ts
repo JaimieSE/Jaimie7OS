@@ -12,6 +12,7 @@ export const DESKTOP_ITEMS: DesktopItem[] = [
   { id: 'control-panels', label: 'Control Panels', icon: 'panel', appId: 'control-panels' },
   { id: 'about', label: 'About SEVEN OS', icon: 'info', appId: 'about' },
   { id: 'welcome', label: 'Welcome', icon: 'welcome', appId: 'welcome' },
+  { id: 'tour', label: 'Tour', icon: 'tour', appId: 'tour' },
   { id: 'trash', label: 'Trash', icon: 'trash', appId: 'finder', data: { folderId: TRASH }, dropFolderId: TRASH },
 ];
 

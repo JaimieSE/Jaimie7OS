@@ -3,7 +3,8 @@
 //   node tools/import-portfolio.mjs <path-to-jaimieport>
 //
 // Writes public/portfolio/ (manifest.json, the files it lists, photo.jpg) and
-// src/portfolio/profile.json (the words the Welcome window shows). Run it by hand
+// src/portfolio/profile.json (the words the Welcome window and the Tour show,
+// including a card for each project). Run it by hand
 // after JaimiePort changes, then commit the result. The output depends only on the
 // input, so running it twice changes nothing.
 //
@@ -78,6 +79,14 @@ function doc(...sections) {
 function section(title, lines) {
   const body = lines.filter(Boolean);
   return body.length ? `${title}\n${'-'.repeat(title.length)}\n${body.join('\n')}` : '';
+}
+
+/** At most 200 characters, cut at a word and ended with "…" if it is longer. */
+function blurb(value) {
+  const t = plain(value);
+  if (t.length <= 200) return t;
+  const cut = t.slice(0, 199);
+  return `${cut.slice(0, cut.lastIndexOf(' ')).replace(/[\s,;:.]+$/, '')}…`;
 }
 
 const bullets = (items) => strings(items).map((s) => `• ${s}`);
@@ -282,6 +291,7 @@ text(['Contact.txt'], doc(
 
 // Projects
 folder(['Projects']);
+const projectCards = []; // for the Welcome window's project cards and the Tour, featured first
 for (const project of list(p.projects)) {
   const name = plain(project.name);
   const dir = folder(['Projects', name]);
@@ -325,6 +335,16 @@ for (const project of list(p.projects)) {
   ));
   for (const { name: fileName, bytes } of assets.values()) file([...dir, fileName], bytes);
   if (video) file([...dir, baseName(video.src)], readAsset(video.src).bytes);
+  const card = {
+    name,
+    folder: name,
+    blurb: blurb(project.description),
+    meta: plain(project.meta),
+    cover: images.length ? assets.get(images[0]).name : '',
+    video: video ? baseName(video.src) : '',
+  };
+  if (project.featured === true) projectCards.unshift(card);
+  else projectCards.push(card);
 }
 
 // Travel photos
@@ -369,6 +389,7 @@ const profile = {
   links: contactLinks,
   simpleView: link('Simple view', SIMPLE_VIEW),
   papers,
+  projects: projectCards,
 };
 mkdirSync(dirname(PROFILE), { recursive: true });
 writeFileSync(PROFILE, JSON.stringify(profile, null, 2) + '\n');

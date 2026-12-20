@@ -1,3 +1,4 @@
+import { isValidName } from '../core/filesystem/path';
 import data from './profile.json';
 
 /**
@@ -7,6 +8,9 @@ import data from './profile.json';
  */
 export interface ProfileLink { label: string; url: string }
 export interface Statistic { value: string; label: string; detail: string }
+/** A project card. `folder`, `cover` and `video` are names in Portfolio/Projects; '' means none. */
+export interface Project { name: string; folder: string; blurb: string; meta: string; cover: string; video: string }
+export const MAX_PROJECTS = 12;
 export interface Profile {
   name: string;
   eyebrow: string;
@@ -20,6 +24,8 @@ export interface Profile {
   links: ProfileLink[];
   simpleView: ProfileLink | null;
   papers: ProfileLink[];
+  /** The featured project first. */
+  projects: Project[];
 }
 
 /** The URL, normalised, if it is https: (no user name or password) or a plain mailto: address; otherwise null. */
@@ -53,6 +59,17 @@ function assetPath(value: unknown): string {
   return typeof value === 'string' && /^[a-z0-9][a-z0-9._-]*(\/[a-z0-9][a-z0-9._-]*)*$/.test(value) ? value : '';
 }
 
+/** A file or folder name, or '' if it isn't a valid one. */
+const fileName = (v: unknown) => (typeof v === 'string' && v.length <= 120 && isValidName(v) && v.trim() === v ? v : '');
+
+function project(value: unknown): Project | null {
+  if (!isRecord(value)) return null;
+  const name = text(value.name, 80).trim();
+  const folder = fileName(value.folder);
+  if (!name || !folder) return null;
+  return { name, folder, blurb: text(value.blurb, 300), meta: text(value.meta, 160), cover: fileName(value.cover), video: fileName(value.video) };
+}
+
 export function parseProfile(value: unknown): Profile {
   const v = isRecord(value) ? value : {};
   return {
@@ -69,6 +86,7 @@ export function parseProfile(value: unknown): Profile {
     links: links(v.links),
     simpleView: link(v.simpleView),
     papers: links(v.papers),
+    projects: Array.isArray(v.projects) ? v.projects.map(project).filter((p): p is Project => p !== null).slice(0, MAX_PROJECTS) : [],
   };
 }
 
