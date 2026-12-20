@@ -1,0 +1,110 @@
+/*
+ * Aero: frosted, translucent window frames and menus over a sky-blue desktop, soft rounded
+ * corners and light shadows. Original styling. backdrop-filter is a progressive enhancement:
+ * the frame colours are opaque enough that text stays readable without it, over any backdrop.
+ */
+[data-theme='aero'] {
+  --s7-glass: rgb(196 218 242 / 0.82);
+  --s7-glass-edge: rgb(46 78 118 / 0.55);
+
+  --s7-black: #0f2236;
+  --s7-white: #fbfdff;
+  --s7-disabled: #56616e; /* 5.9:1 on menus and buttons; disabled text never sits on the glass */
+  --s7-font: system-ui, sans-serif;
+  --s7-font-smoothing: auto;
+  --s7-screen-radius: 0;
+
+  --s7-line: #a9b8c9;
+  --s7-control-line: #6f8094;
+  --s7-focus: #1c5fa8;
+  --s7-accent: #1c5fa8;
+  --s7-hilite: #cfe4fa;
+  --s7-hilite-ink: #0b1d33;
+
+  --s7-screen-bg: #4f86bd;
+  --s7-menubar-bg: rgb(236 243 251 / 0.88);
+  --s7-menubar-line: rgb(255 255 255 / 0.9);
+  --s7-menu-bg: rgb(250 252 255 / 0.96);
+  --s7-menu-radius: 6px;
+  --s7-menu-shadow: 0 6px 18px rgb(10 30 60 / 0.22);
+  --s7-menu-separator: linear-gradient(#d3dce7, #d3dce7) 8px 0 / calc(100% - 16px) 1px no-repeat;
+  --s7-menu-item-h: 22px;
+
+  --s7-desktop: #5b8fc4;
+  --s7-desktop-lift: #4f82b6;
+  --s7-desktop-label-bg: rgb(255 255 255 / 0.82);
+  --s7-desktop-label-ink: #0f2236;
+
+  --s7-window-bg: var(--s7-glass);
+  --s7-window-line: var(--s7-glass-edge);
+  --s7-window-radius: 8px;
+  --s7-window-shadow: 0 8px 24px rgb(10 30 60 / 0.25), inset 0 0 0 1px rgb(255 255 255 / 0.6);
+  --s7-titlebar-h: 26px;
+  --s7-titlebar-bg: linear-gradient(rgb(255 255 255 / 0.55), rgb(255 255 255 / 0) 70%);
+  --s7-titlebar-bg-inactive: transparent;
+  --s7-titlebar-line: transparent;
+  --s7-titlebar-ink: #0f2236;
+  --s7-titlebar-ink-inactive: #45505d;
+  --s7-titlebar-stripes: none;
+  --s7-title-bg: transparent;
+  --s7-title-align: flex-start;
+  --s7-scroll-track: #eef3f9;
+  --s7-scroll-thumb: #c5d3e3;
+  --s7-popup-shadow: 0 6px 18px rgb(10 30 60 / 0.22);
+
+  --s7-field-bg: #fff;
+  --s7-control-h: 24px;
+  --s7-control-radius: 4px;
+  --s7-button-bg: linear-gradient(#fdfeff, #e3ecf6);
+  --s7-button-shadow: inset 0 1px 0 #fff;
+  --s7-button-default-ring: inset 0 1px 0 #fff, 0 0 0 2px rgb(28 95 168 / 0.45);
+  --s7-group-radius: 6px;
+  --s7-alert-shadow: 0 10px 30px rgb(10 30 60 / 0.3), inset 0 0 0 1px rgb(255 255 255 / 0.6);
+}
+
+/* Glass frame: the content sits inset in the frosted frame, which blurs what is behind it. */
+[data-theme='aero'] .s7-window,
+[data-theme='aero'] .s7-alert,
+[data-theme='aero'] .s7-splash,
+[data-theme='aero'] .s7-menu,
+[data-theme='aero'] .s7-menubar { -webkit-backdrop-filter: blur(12px) saturate(1.3); backdrop-filter: blur(12px) saturate(1.3); }
+[data-theme='aero'] .s7-window { padding: 0 6px 6px; overflow: hidden; }
+[data-theme='aero'] .s7-window:not(.s7-window--active) { background: rgb(232 238 245 / 0.86); box-shadow: 0 4px 14px rgb(10 30 60 / 0.18); }
+[data-theme='aero'] .s7-window__titlebar { padding-left: 4px; margin: 0 -6px; padding-right: 6px; border-radius: 8px 8px 0 0; }
+[data-theme='aero'] .s7-window__title { padding: 0 6px; max-width: calc(100% - 70px); text-shadow: 0 0 6px rgb(255 255 255 / 0.9); }
+[data-theme='aero'] .s7-window__content { background: var(--s7-white); border: 1px solid var(--s7-glass-edge); border-radius: 2px; }
+[data-theme='aero'] .s7-window__grow { right: 6px; bottom: 6px; background: transparent; border: 0; }
+[data-theme='aero'] .s7-window__grow::before, [data-theme='aero'] .s7-window__grow::after { display: none; }
+
+/* Rounded glass buttons on the right of the title bar: zoom, then close. */
+[data-theme='aero'] .s7-window__box {
+  top: 5px; width: 24px; height: 16px; border-radius: 4px;
+  background: linear-gradient(rgb(255 255 255 / 0.9), rgb(205 220 238 / 0.9));
+  border: 1px solid var(--s7-glass-edge); box-shadow: inset 0 1px 0 #fff;
+}
+[data-theme='aero'] .s7-window:not(.s7-window--active) .s7-window__box { visibility: visible; opacity: 0.7; }
+[data-theme='aero'] .s7-window__close { left: auto; right: 6px; }
+[data-theme='aero'] .s7-window__zoom { right: 32px; }
+[data-theme='aero'] .s7-window__box:hover { background: linear-gradient(#fff, #d6e8fb); }
+[data-theme='aero'] .s7-window__close:hover { background: linear-gradient(#f6d9d4, #e8a99f); }
+[data-theme='aero'] .s7-window__box:active { background: #b9cce2; }
+[data-theme='aero'] .s7-window__close::before {
+  content: ''; position: absolute; inset: 3px 7px;
+  background:
+    linear-gradient(45deg, transparent calc(50% - 0.8px), var(--s7-black) calc(50% - 0.8px) calc(50% + 0.8px), transparent calc(50% + 0.8px)),
+    linear-gradient(-45deg, transparent calc(50% - 0.8px), var(--s7-black) calc(50% - 0.8px) calc(50% + 0.8px), transparent calc(50% + 0.8px));
+}
+[data-theme='aero'] .s7-window__zoom::after { left: 7px; top: 3px; width: 8px; height: 7px; border-width: 2px 1px 1px; border-radius: 1px; }
+
+/* Menus, buttons and the desktop */
+[data-theme='aero'] .s7-menubar { box-shadow: 0 1px 4px rgb(10 30 60 / 0.2); }
+[data-theme='aero'] .s7-menubar__title { border-radius: 3px; }
+[data-theme='aero'] .s7-menu { padding: 3px; }
+[data-theme='aero'] .s7-menu__item { border-radius: 3px; }
+[data-theme='aero'] .s7-menu__item:hover:not([aria-disabled]), [data-theme='aero'] .s7-menu__item:focus-visible,
+[data-theme='aero'] .s7-menu__item--hilite { box-shadow: inset 0 0 0 1px #8fb6df; }
+[data-theme='aero'] .s7-button:active:not(:disabled) { background: linear-gradient(#cfe4fa, #b7d3f0); }
+[data-theme='aero'] .s7-button--default { margin: 2px; }
+[data-theme='aero'] .s7-desktop-icon__label { border-radius: 3px; }
+[data-theme='aero'] .s7-desktop-icon--selected .s7-desktop-icon__label { box-shadow: inset 0 0 0 1px var(--s7-accent); }
+[data-theme='aero'] .s7-notification, [data-theme='aero'] .s7-splash, [data-theme='aero'] .s7-paint__sheet { border-radius: 6px; }

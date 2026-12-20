@@ -1,0 +1,23 @@
+/* Calculator: a fixed-size keypad, one-bit like everything else. */
+.s7-calc {
+  display: flex; flex-direction: column; gap: 8px;
+  height: 100%; box-sizing: border-box; padding: 8px;
+  background: var(--s7-white); outline: none;
+}
+.s7-calc__display {
+  display: block; height: 24px; padding: 0 6px; overflow: hidden;
+  border: 1px solid var(--s7-line); box-shadow: inset 1px 1px 0 var(--s7-black);
+  background: var(--s7-white); color: var(--s7-black);
+  font-size: var(--s7-text); line-height: 24px; text-align: right; white-space: nowrap;
+}
+.s7-calc__keys { display: grid; flex: 1; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.s7-calc__key {
+  min-width: 0; padding: 0;
+  font: inherit; color: var(--s7-black); background: var(--s7-white);
+  border: 1px solid var(--s7-line); box-shadow: 1px 1px 0 var(--s7-black);
+  cursor: default;
+}
+.s7-calc__key--wide { grid-column: span 2; }
+.s7-calc__key:active { background: var(--s7-hilite); color: var(--s7-hilite-ink); box-shadow: none; }
+.s7-calc__key:focus-visible { outline: 1px dotted var(--s7-focus); outline-offset: -4px; }
+.s7-calc__key:active:focus-visible { outline-color: var(--s7-white); }

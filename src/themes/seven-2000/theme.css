@@ -1,0 +1,120 @@
+/*
+ * SEVEN OS 2000: grey bevelled controls, a navy-to-blue title bar and a teal desktop.
+ * Only custom properties and a few rules scoped to this theme. Original styling.
+ * Bevels are hard 1px lines: light on the top and left, dark on the bottom and right.
+ */
+[data-theme='seven-2000'] {
+  --s7-face: #c0c0c0;
+  --s7-bevel-light: #fff;
+  --s7-bevel-soft: #dfdfdf;
+  --s7-bevel-shade: #808080;
+  --s7-bevel-dark: #404040;
+  --s7-raised: inset -1px -1px 0 var(--s7-bevel-dark), inset 1px 1px 0 var(--s7-bevel-light), inset -2px -2px 0 var(--s7-bevel-shade), inset 2px 2px 0 var(--s7-bevel-soft);
+  --s7-sunken: inset 1px 1px 0 var(--s7-bevel-shade), inset -1px -1px 0 var(--s7-bevel-light), inset 2px 2px 0 var(--s7-bevel-dark), inset -2px -2px 0 var(--s7-bevel-soft);
+  --s7-navy: #0c1f66;
+
+  --s7-black: #000;
+  --s7-white: #fff;
+  --s7-disabled: #4d4d4d; /* 4.6:1 on the grey face */
+  --s7-font: system-ui, sans-serif;
+  --s7-font-smoothing: auto;
+  --s7-screen-radius: 0;
+
+  --s7-line: var(--s7-bevel-shade);
+  --s7-control-line: var(--s7-bevel-dark);
+  --s7-focus: var(--s7-black);
+  --s7-accent: var(--s7-black);
+  --s7-hilite: var(--s7-navy);
+  --s7-hilite-ink: #fff;
+
+  --s7-screen-bg: #2a7373;
+  --s7-menubar-bg: var(--s7-face);
+  --s7-menubar-line: var(--s7-bevel-shade);
+  --s7-menu-bg: var(--s7-face);
+  --s7-menu-shadow: var(--s7-raised), 1px 1px 0 var(--s7-black);
+  --s7-menu-separator: linear-gradient(var(--s7-bevel-shade) 0 1px, var(--s7-bevel-light) 1px 2px) 0 0 / 100% 2px no-repeat;
+  --s7-menu-item-h: 20px;
+
+  /* Two-tone teal: multiplied pattern white becomes --s7-desktop, black becomes --s7-desktop-lift. */
+  --s7-desktop: #2a7373;
+  --s7-desktop-lift: #226464;
+  --s7-desktop-label-bg: transparent;
+  --s7-desktop-label-ink: #fff;
+
+  --s7-window-bg: var(--s7-face);
+  --s7-window-line: var(--s7-bevel-soft) var(--s7-bevel-dark) var(--s7-bevel-dark) var(--s7-bevel-soft);
+  --s7-window-shadow: inset 1px 1px 0 var(--s7-bevel-light), inset -1px -1px 0 var(--s7-bevel-shade), 1px 1px 0 var(--s7-black);
+  --s7-titlebar-h: 20px;
+  --s7-titlebar-bg: linear-gradient(to right, var(--s7-navy), #2f62b0);
+  --s7-titlebar-bg-inactive: linear-gradient(to right, #5a5a5a, #6e6e6e);
+  --s7-titlebar-line: transparent;
+  --s7-titlebar-ink: #fff;
+  --s7-titlebar-ink-inactive: #fff;
+  --s7-titlebar-stripes: none;
+  --s7-title-bg: transparent;
+  --s7-title-align: flex-start;
+  --s7-scroll-track: repeating-conic-gradient(var(--s7-face) 0 25%, var(--s7-bevel-light) 0 50%) 0 0 / 2px 2px;
+  --s7-scroll-thumb: var(--s7-face);
+  --s7-popup-shadow: var(--s7-raised), 1px 1px 0 var(--s7-black);
+
+  --s7-field-bg: #fff;
+  --s7-control-h: 23px;
+  --s7-control-radius: 0;
+  --s7-button-bg: var(--s7-face);
+  --s7-button-shadow: var(--s7-raised);
+  --s7-button-default-ring: 0 0 0 1px var(--s7-black), var(--s7-raised);
+  --s7-group-radius: 0;
+  --s7-alert-shadow: var(--s7-raised), 1px 1px 0 var(--s7-black);
+}
+
+/* Window frame: a 3px bevelled border around the title bar and content. */
+[data-theme='seven-2000'] .s7-window { padding: 3px; }
+[data-theme='seven-2000'] .s7-window__titlebar { padding-left: 4px; }
+[data-theme='seven-2000'] .s7-window__title { padding: 0 4px; max-width: calc(100% - 48px); }
+[data-theme='seven-2000'] .s7-window__content { background: var(--s7-white); }
+/* Dialog-like windows keep the grey face; documents and folders are white. */
+[data-theme='seven-2000'] .s7-panels, [data-theme='seven-2000'] .s7-about { min-height: 100%; background: var(--s7-face); }
+
+/* Raised grey title-bar buttons on the right: zoom, then close. */
+[data-theme='seven-2000'] .s7-window__box {
+  top: 3px; width: 16px; height: 14px;
+  background: var(--s7-face); border: 0; box-shadow: var(--s7-raised);
+}
+[data-theme='seven-2000'] .s7-window__box:active { background: var(--s7-face); box-shadow: var(--s7-sunken); }
+[data-theme='seven-2000'] .s7-window:not(.s7-window--active) .s7-window__box { visibility: visible; }
+[data-theme='seven-2000'] .s7-window__close { left: auto; right: 3px; }
+[data-theme='seven-2000'] .s7-window__zoom { right: 21px; }
+[data-theme='seven-2000'] .s7-window__close::before {
+  content: ''; position: absolute; inset: 3px 4px;
+  background:
+    linear-gradient(45deg, transparent calc(50% - 1px), var(--s7-black) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)),
+    linear-gradient(-45deg, transparent calc(50% - 1px), var(--s7-black) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px));
+}
+[data-theme='seven-2000'] .s7-window__zoom::after { left: 4px; top: 3px; width: 8px; height: 7px; border-width: 2px 1px 1px; }
+[data-theme='seven-2000'] .s7-window__grow { background: var(--s7-face); border: 0; }
+[data-theme='seven-2000'] .s7-window__grow::before, [data-theme='seven-2000'] .s7-window__grow::after {
+  border: 0; background: linear-gradient(-45deg, transparent 30%, var(--s7-bevel-light) 30% 40%, var(--s7-bevel-shade) 40% 50%, transparent 50% 60%, var(--s7-bevel-light) 60% 70%, var(--s7-bevel-shade) 70% 80%, transparent 80%);
+}
+[data-theme='seven-2000'] .s7-window__grow::before { left: 2px; top: 2px; width: 12px; height: 12px; }
+[data-theme='seven-2000'] .s7-window__grow::after { display: none; }
+
+/* Menu bar and menus */
+[data-theme='seven-2000'] .s7-menubar { box-shadow: inset 0 -2px 0 var(--s7-bevel-light); }
+[data-theme='seven-2000'] .s7-menu { padding: 3px; border-color: var(--s7-bevel-soft) var(--s7-bevel-dark) var(--s7-bevel-dark) var(--s7-bevel-soft); }
+[data-theme='seven-2000'] .s7-menu__separator { margin: 3px 2px; height: 2px; }
+[data-theme='seven-2000'] .s7-menu__item[aria-disabled] { text-shadow: 1px 1px 0 var(--s7-bevel-light); }
+
+/* Buttons, fields and groups */
+[data-theme='seven-2000'] .s7-button { border: 0; padding: 0 14px; }
+[data-theme='seven-2000'] .s7-button:active:not(:disabled) { background: var(--s7-face); color: var(--s7-black); box-shadow: var(--s7-sunken); }
+[data-theme='seven-2000'] .s7-button:disabled { text-shadow: 1px 1px 0 var(--s7-bevel-light); }
+[data-theme='seven-2000'] .s7-button--default { margin: 0; }
+[data-theme='seven-2000'] .s7-checkbox, [data-theme='seven-2000'] .s7-radio { width: 13px; height: 13px; border: 0; box-shadow: var(--s7-sunken); }
+[data-theme='seven-2000'] .s7-radio:checked { box-shadow: var(--s7-sunken), inset 0 0 0 4px var(--s7-field-bg); }
+[data-theme='seven-2000'] .s7-group { border-color: var(--s7-bevel-shade); box-shadow: 1px 1px 0 var(--s7-bevel-light), inset 1px 1px 0 var(--s7-bevel-light); }
+[data-theme='seven-2000'] .s7-find__input, [data-theme='seven-2000'] .s7-terminal__input,
+[data-theme='seven-2000'] .s7-finder__rename, [data-theme='seven-2000'] .s7-calc__display { border-color: var(--s7-bevel-shade) var(--s7-bevel-light) var(--s7-bevel-light) var(--s7-bevel-shade); }
+[data-theme='seven-2000'] .s7-calc__key { background: var(--s7-face); border: 0; box-shadow: var(--s7-raised); }
+[data-theme='seven-2000'] .s7-calc__key:active { color: var(--s7-black); box-shadow: var(--s7-sunken); }
+[data-theme='seven-2000'] .s7-desktop-icon__label { text-shadow: 1px 1px 0 var(--s7-black); }
+[data-theme='seven-2000'] .s7-desktop-icon--selected .s7-desktop-icon__label { text-shadow: none; outline: 1px dotted #fff; }

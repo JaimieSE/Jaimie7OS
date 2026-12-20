@@ -1,0 +1,60 @@
+/* Paint: tool palette on the left, the picture in a scrolling area, patterns along the bottom. One-bit only. */
+.s7-paint { position: relative; display: flex; flex-direction: column; height: 100%; background: var(--s7-white); }
+.s7-paint__body { flex: 1; min-height: 0; display: flex; }
+.s7-paint__side {
+  flex: none; display: flex; flex-direction: column; gap: 6px; padding: 4px;
+  border-right: 1px solid var(--s7-line); overflow-y: auto;
+}
+.s7-paint__tools { display: grid; grid-template-columns: repeat(2, 24px); gap: 0; border: 1px solid var(--s7-line); }
+.s7-paint__brush { display: grid; grid-template-columns: repeat(2, 24px); border: 1px solid var(--s7-line); }
+.s7-paint__tool, .s7-paint__option, .s7-paint__pattern {
+  display: flex; align-items: center; justify-content: center; margin: 0; padding: 0;
+  border: 1px solid var(--s7-line); border-radius: 0; background: var(--s7-white); cursor: default;
+}
+.s7-paint__tool, .s7-paint__option { width: 24px; height: 24px; margin: -1px 0 0 -1px; }
+.s7-paint__tools > :nth-child(-n + 2), .s7-paint__brush > :nth-child(-n + 2) { margin-top: 0; }
+.s7-paint__tools > :nth-child(odd), .s7-paint__brush > :nth-child(odd) { margin-left: 0; }
+.s7-paint__tool[aria-pressed='true'], .s7-paint__option[aria-pressed='true'] { background: var(--s7-hilite); }
+.s7-paint__tool[aria-pressed='true'] .s7-icon__black { fill: var(--s7-hilite-ink); }
+.s7-paint__tool[aria-pressed='true'] .s7-icon__white { fill: var(--s7-hilite); }
+.s7-paint__tool:focus-visible, .s7-paint__option:focus-visible, .s7-paint__pattern:focus-visible,
+.s7-paint__canvas:focus-visible { outline: 1px dotted var(--s7-focus); outline-offset: 1px; }
+.s7-paint__dot { display: block; width: 5px; height: 5px; background: var(--s7-black); }
+.s7-paint__dot--round { border-radius: 50%; }
+.s7-paint__option[aria-pressed='true'] .s7-paint__dot { background: var(--s7-hilite-ink); }
+
+.s7-paint__scroll {
+  flex: 1; min-width: 0; overflow: auto; padding: 8px;
+  background: var(--s7-white); scrollbar-color: var(--s7-black) var(--s7-white);
+}
+.s7-paint__stage { position: relative; box-shadow: 1px 1px 0 var(--s7-black); outline: 1px solid var(--s7-line); }
+.s7-paint__canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edges; cursor: crosshair; touch-action: none; }
+.s7-paint__selection {
+  position: absolute; box-sizing: border-box; pointer-events: none;
+  border: 1px dashed var(--s7-white); mix-blend-mode: difference;
+}
+
+.s7-paint__patterns {
+  flex: none; display: flex; flex-wrap: wrap; gap: 2px; padding: 4px;
+  border-top: 1px solid var(--s7-line);
+}
+.s7-paint__pattern { width: 22px; height: 18px; padding: 2px; }
+.s7-paint__pattern[aria-pressed='true'] { outline: 2px solid var(--s7-line); outline-offset: 0; }
+.s7-paint__swatch { display: block; width: 100%; height: 100%; border: 1px solid var(--s7-line); box-sizing: border-box; }
+
+.s7-paint__sheet {
+  position: absolute; top: 0; left: 50%; transform: translateX(-50%); z-index: 2;
+  min-width: 240px; max-width: calc(100% - 16px); box-sizing: border-box; padding: 10px 12px;
+  background: var(--s7-white); border: 1px solid var(--s7-line); box-shadow: var(--s7-popup-shadow);
+}
+.s7-paint__sizes { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; border: 0; }
+.s7-paint__sizes legend { padding: 0; margin-bottom: 6px; }
+.s7-paint__label { margin: 0 0 6px; }
+.s7-paint__list {
+  display: block; width: 100%; box-sizing: border-box; font: inherit; font-size: var(--s7-small);
+  border: 1px solid var(--s7-control-line); border-radius: 0; background: var(--s7-field-bg); color: var(--s7-black);
+}
+.s7-paint__list option:checked { background: var(--s7-hilite); color: var(--s7-hilite-ink); }
+.s7-paint__empty { margin: 8px 0; }
+.s7-paint__buttons { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 10px; }
+.s7-paint__message { margin: 24px; text-align: center; }

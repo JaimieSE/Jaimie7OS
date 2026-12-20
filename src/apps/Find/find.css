@@ -1,0 +1,25 @@
+/* Find: a search field, a one-line status, a results list and two buttons. One-bit only. */
+.s7-find { display: flex; flex-direction: column; height: 100%; font-size: var(--s7-small); background: var(--s7-white); }
+.s7-find__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 6px 8px; border-bottom: 1px solid var(--s7-line); }
+.s7-find__label { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 160px; }
+.s7-find__input {
+  flex: 1; min-width: 0; padding: 1px 4px; font: inherit; color: var(--s7-black); background: var(--s7-field-bg);
+  border: 1px solid var(--s7-control-line); border-radius: 0; outline: none; -webkit-appearance: none; appearance: none;
+}
+.s7-find__input:focus { box-shadow: 0 0 0 1px var(--s7-focus); }
+.s7-find__input::selection { background: var(--s7-hilite); color: var(--s7-hilite-ink); }
+.s7-find__status { flex: none; margin: 0; padding: 2px 8px; border-bottom: 1px solid var(--s7-line); min-height: 16px; }
+.s7-find__results {
+  flex: 1; min-height: 0; overflow: auto; margin: 0; padding: 0; list-style: none; outline: none;
+  scrollbar-color: var(--s7-black) var(--s7-white);
+}
+.s7-find__results:focus { box-shadow: inset 0 0 0 1px var(--s7-focus); }
+.s7-find__result { display: flex; align-items: flex-start; gap: 6px; padding: 2px 8px; cursor: default; }
+.s7-find__result .s7-icon { flex: none; margin-top: 1px; }
+.s7-find__text { display: flex; flex-direction: column; min-width: 0; }
+.s7-find__name, .s7-find__meta, .s7-find__snippet { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.s7-find__snippet b { font-weight: 700; text-decoration: underline; }
+.s7-find__result[aria-selected='true'] { background: var(--s7-hilite); color: var(--s7-hilite-ink); }
+.s7-find__result[aria-selected='true'] .s7-icon__black { fill: var(--s7-hilite-ink); }
+.s7-find__result[aria-selected='true'] .s7-icon__white { fill: var(--s7-hilite); }
+.s7-find__actions { flex: none; display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 2px 8px; border-top: 1px solid var(--s7-line); }

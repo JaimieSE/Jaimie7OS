@@ -1,0 +1,8 @@
+/* Where a window will go if the drag ends now: a 1px dotted outline, readable on any pattern. */
+.s7-snap-preview {
+  position: absolute;
+  pointer-events: none;
+  border: 1px dotted var(--s7-black);
+  outline: 1px solid var(--s7-white);
+  outline-offset: -2px;
+}

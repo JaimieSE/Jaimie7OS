@@ -1,0 +1,15 @@
+/* Desktop pets: decorative, never in the way. The layer sits inside the desktop after the icons
+   (so it draws over them) at z-index 0, below every window (z 1 and up). */
+.s7-pets {
+  position: absolute; left: 0; top: 0; width: 0; height: 0; overflow: visible;
+  z-index: 0;
+  pointer-events: none;
+}
+.s7-pet {
+  position: absolute; left: 0; top: 0;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+/* Fixed black and white on every theme: the outline keeps the pet visible on light and dark desktops. */
+.s7-pet__black { fill: #000; }
+.s7-pet__white { fill: #fff; }

@@ -1,0 +1,21 @@
+/* Notifications: small one-bit boxes stacked top right, under the menu bar, above windows and below alerts. */
+.s7-notifications {
+  position: fixed; top: calc(var(--s7-menubar-h) + 6px); right: 8px; z-index: 150000;
+  display: flex; flex-direction: column; gap: 6px; width: 240px; max-width: calc(100vw - 16px);
+  pointer-events: none;
+}
+.s7-notification {
+  pointer-events: auto; display: flex; align-items: flex-start; gap: 6px; padding: 6px 6px 6px 8px;
+  font-size: var(--s7-small); color: var(--s7-black); background: var(--s7-white);
+  border: 1px solid var(--s7-line); box-shadow: var(--s7-popup-shadow);
+}
+.s7-notification__text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.s7-notification__message, .s7-notification__detail { margin: 0; }
+.s7-notification__detail { margin-top: 2px; }
+/* A square close box, as on a System 7 title bar. */
+.s7-notification__close {
+  flex: none; width: 11px; height: 11px; padding: 0; margin-top: 2px;
+  background: var(--s7-white); border: 1px solid var(--s7-line); border-radius: 0; cursor: default;
+}
+.s7-notification__close:active { background: var(--s7-black); }
+.s7-notification__close:focus-visible { outline: 1px dotted var(--s7-focus); outline-offset: 1px; }
