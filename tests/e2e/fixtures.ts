@@ -1,6 +1,6 @@
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
 
-export const ORIGIN = 'http://localhost:4173';
+export const ORIGIN = `http://localhost:${process.env.E2E_PORT ?? 4173}`;
 
 /**
  * Every test fails if the page logs a console error (CSP violations are reported this way),
@@ -14,7 +14,7 @@ export const test = base.extend<{ guard: { errors: string[]; requests: string[] 
       watchPage(page, errors, requests);
       await use({ errors, requests });
       expect(errors, 'console and page errors').toEqual([]);
-      const external = requests.filter((u) => !u.startsWith(`${ORIGIN}/`) && !u.startsWith('data:'));
+      const external = requests.filter((u) => !u.startsWith(`${ORIGIN}/`) && !u.startsWith(`blob:${ORIGIN}/`) && !u.startsWith('data:'));
       expect(external, 'requests outside the app origin').toEqual([]);
     },
     { auto: true },

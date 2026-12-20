@@ -3,7 +3,7 @@ import type { MenuItem } from '../../core/applications/types';
 import type { WindowState } from '../../core/windows/windowStore';
 import { useWindowStore } from '../../core/windows/windowStore';
 import { ROOT } from '../../core/filesystem/tree';
-import { backUp, cleanUpDesktop, confirmEmptyTrash, openApp, openSelectedIcon, restart, restoreFromBackup, shutDown } from '../actions';
+import { backUp, cleanUpDesktop, confirmEmptyTrash, openApp, openSelectedIcon, requestClose, restart, restoreFromBackup, shutDown } from '../actions';
 
 export interface Menu { id: string; label: string; items: MenuItem[] }
 
@@ -25,7 +25,7 @@ export function buildMenus(active: WindowState | undefined, hasSelectedIcon: boo
   const file: MenuItem[] = [
     { label: 'New Finder Window', shortcut: '⌥N', action: () => useWindowStore.getState().open('finder', { folderId: ROOT }) },
     { label: 'Open', shortcut: '⌥O', disabled: !hasSelectedIcon, action: openSelectedIcon },
-    { label: 'Close Window', shortcut: '⌥W', disabled: !active, action: () => active && useWindowStore.getState().close(active.id) },
+    { label: 'Close Window', shortcut: '⌥W', disabled: !active, action: () => active && requestClose(active.id) },
     ...(appMenus.File?.length ? ['separator' as const, ...appMenus.File] : []),
   ];
 

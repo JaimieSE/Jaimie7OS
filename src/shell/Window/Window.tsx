@@ -1,5 +1,6 @@
 import { memo, type PointerEvent as ReactPointerEvent } from 'react';
 import { registry } from '../../core/applications/registry';
+import { requestClose } from '../actions';
 import { useWindowStore, type WindowState } from '../../core/windows/windowStore';
 
 /** Tracks a pointer drag, calling onMove with the distance from where it started. */
@@ -21,7 +22,7 @@ function startDrag(e: ReactPointerEvent, onMove: (dx: number, dy: number) => voi
 }
 
 export const Window = memo(function Window({ win, active }: { win: WindowState; active: boolean }) {
-  const { focus, close, move, resize, toggleZoom, setData } = useWindowStore.getState();
+  const { focus, move, resize, toggleZoom, setData } = useWindowStore.getState();
   const app = registry.get(win.appId);
   if (!app) return null;
   const title = app.title?.(win.data) ?? app.name;
@@ -46,7 +47,7 @@ export const Window = memo(function Window({ win, active }: { win: WindowState; 
         }}
         onDoubleClick={(e) => win.resizable && !(e.target as HTMLElement).closest('button') && toggleZoom(win.id)}
       >
-        <button type="button" className="s7-window__box s7-window__close" aria-label={`Close ${title}`} onClick={() => close(win.id)} />
+        <button type="button" className="s7-window__box s7-window__close" aria-label={`Close ${title}`} onClick={() => requestClose(win.id)} />
         <h2 className="s7-window__title">{title}</h2>
         {win.resizable && (
           <button type="button" className="s7-window__box s7-window__zoom" aria-label={`Zoom ${title}`} onClick={() => toggleZoom(win.id)} />

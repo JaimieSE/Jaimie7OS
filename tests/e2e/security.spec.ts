@@ -34,7 +34,7 @@ test('a full session logs no errors and makes no external requests', async ({ pa
   // The guard fixture asserts these again at teardown; checked here too so this test reads on its own.
   expect(guard.errors).toEqual([]);
   expect(guard.requests.length).toBeGreaterThan(0);
-  for (const url of guard.requests) expect(url.startsWith(`${ORIGIN}/`) || url.startsWith('data:'), url).toBe(true);
+  for (const url of guard.requests) expect(url.startsWith(`${ORIGIN}/`) || url.startsWith(`blob:${ORIGIN}/`) || url.startsWith('data:'), url).toBe(true);
 });
 
 test.describe('mobile viewport', () => {

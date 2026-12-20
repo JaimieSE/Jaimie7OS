@@ -33,4 +33,6 @@ export interface AppManifest {
   /** Lowercase file extensions this app opens (used from Phase 2). */
   fileTypes?: string[];
   menus?: (ctx: AppContext) => Partial<Record<AppMenuName, MenuItem[]>>;
+  /** True when closing this window would lose work. The shell then asks before closing. */
+  hasUnsavedChanges?: (data: WindowData) => boolean;
 }

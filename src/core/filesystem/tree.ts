@@ -7,7 +7,7 @@ import { isValidName } from './path';
  */
 export type FsKind = 'folder' | 'file';
 /** What a file's bytes are, detected from its content, never its name. */
-export type FileFormat = 'text' | 'png' | 'jpeg' | 'gif' | 'webp' | 'binary';
+export type FileFormat = 'text' | 'png' | 'jpeg' | 'gif' | 'webp' | 'mp3' | 'wav' | 'ogg' | 'flac' | 'binary';
 
 export interface FsNode {
   id: string;
@@ -33,7 +33,7 @@ export const MAX_NAME = 255;
 export class FsError extends Error {}
 
 const ID_PATTERN = /^(root|trash|[0-9a-f-]{36})$/;
-const FORMATS: FileFormat[] = ['text', 'png', 'jpeg', 'gif', 'webp', 'binary'];
+const FORMATS: FileFormat[] = ['text', 'png', 'jpeg', 'gif', 'webp', 'mp3', 'wav', 'ogg', 'flac', 'binary'];
 
 export function checkName(name: string): string {
   const trimmed = name.trim();
@@ -111,6 +111,14 @@ export function planAddFile(tree: Tree, parentId: string, id: string, name: stri
   if (isInside(tree, parentId, TRASH)) throw new FsError('Files can\'t be added to the Trash.');
   const clean = uniqueName(tree, parentId, checkName(name));
   return { put: [{ id, parentId, name: clean, kind: 'file', format, size, created: now, modified: now }], remove: [] };
+}
+
+/** Replaces a file's contents: new size, format and modification date. */
+export function planWriteFile(tree: Tree, id: string, size: number, format: FileFormat, now: number): Change {
+  const node = tree[id];
+  if (!node || node.kind !== 'file') throw new FsError('That file no longer exists.');
+  if (isInside(tree, id, TRASH)) throw new FsError('Items in the Trash can\'t be changed. Put it away first.');
+  return { put: [{ ...node, size, format, modified: now }], remove: [] };
 }
 
 export function planRename(tree: Tree, id: string, name: string, now: number): Change {

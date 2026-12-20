@@ -12,6 +12,10 @@ export function detectFormat(bytes: Uint8Array): FileFormat {
   if (startsWith(bytes, [0xff, 0xd8, 0xff])) return 'jpeg';
   if (startsWith(bytes, ascii('GIF87a')) || startsWith(bytes, ascii('GIF89a'))) return 'gif';
   if (startsWith(bytes, ascii('RIFF')) && startsWith(bytes, ascii('WEBP'), 8)) return 'webp';
+  if (startsWith(bytes, ascii('RIFF')) && startsWith(bytes, ascii('WAVE'), 8)) return 'wav';
+  if (startsWith(bytes, ascii('OggS'))) return 'ogg';
+  if (startsWith(bytes, ascii('fLaC'))) return 'flac';
+  if (startsWith(bytes, ascii('ID3')) || (bytes[0] === 0xff && [0xfb, 0xfa, 0xf3, 0xf2].includes(bytes[1] ?? 0))) return 'mp3';
   if (bytes.includes(0)) return 'binary';
   try {
     new TextDecoder('utf-8', { fatal: true }).decode(bytes);
@@ -22,7 +26,17 @@ export function detectFormat(bytes: Uint8Array): FileFormat {
 }
 
 export const FORMAT_LABELS: Record<FileFormat, string> = {
-  text: 'text document', png: 'PNG image', jpeg: 'JPEG image', gif: 'GIF image', webp: 'WebP image', binary: 'document',
+  text: 'text document', png: 'PNG image', jpeg: 'JPEG image', gif: 'GIF image', webp: 'WebP image',
+  mp3: 'MP3 audio', wav: 'WAV audio', ogg: 'Ogg audio', flac: 'FLAC audio', binary: 'document',
+};
+
+export const IMAGE_FORMATS: readonly FileFormat[] = ['png', 'jpeg', 'gif', 'webp'];
+export const AUDIO_FORMATS: readonly FileFormat[] = ['mp3', 'wav', 'ogg', 'flac'];
+
+/** MIME types for blob URLs, chosen from the detected format, never from the file's name. */
+export const FORMAT_MIME: Record<FileFormat, string> = {
+  text: 'text/plain', png: 'image/png', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp',
+  mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', flac: 'audio/flac', binary: 'application/octet-stream',
 };
 
 export function formatSize(bytes: number): string {

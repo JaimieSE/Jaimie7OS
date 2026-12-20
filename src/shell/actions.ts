@@ -1,3 +1,4 @@
+import { registry } from '../core/applications/registry';
 import type { MenuItem } from '../core/applications/types';
 import { makeBackup, MAX_BACKUP_BYTES, parseBackup, restoreBackup } from '../core/backup';
 import { useFsStore } from '../core/filesystem/fsStore';
@@ -8,6 +9,31 @@ import { useWindowStore } from '../core/windows/windowStore';
 import { useDesktopStore } from './Desktop/desktopStore';
 import { DESKTOP_ITEMS, type DesktopItem } from './Desktop/desktopItems';
 import { attempt, showAlert } from './Dialogs/alertStore';
+
+/** Windows whose app reports unsaved changes. */
+export function unsavedWindows() {
+  return useWindowStore.getState().windows.filter((w) => registry.get(w.appId)?.hasUnsavedChanges?.(w.data));
+}
+
+/** Closes a window, asking first if its app reports unsaved changes. Close box and Close Window both use this. */
+export function requestClose(id: string) {
+  const win = useWindowStore.getState().windows.find((w) => w.id === id);
+  if (!win) return;
+  const app = registry.get(win.appId);
+  if (!app?.hasUnsavedChanges?.(win.data)) {
+    useWindowStore.getState().close(id);
+    return;
+  }
+  const title = app.title?.(win.data) ?? app.name;
+  showAlert({
+    message: `Close "${title}" without saving?`,
+    detail: 'Your changes will be lost.',
+    buttons: [
+      { label: 'Cancel', isDefault: true },
+      { label: "Don't Save", action: () => useWindowStore.getState().close(id) },
+    ],
+  });
+}
 
 export const openItem = (item: DesktopItem) => useWindowStore.getState().open(item.appId, item.data);
 export const openApp = (appId: string) => useWindowStore.getState().open(appId);
@@ -20,15 +46,18 @@ export function openSelectedIcon() {
 /** Special > Clean Up: puts every icon back in its default place. */
 export const cleanUpDesktop = () => useSettingsStore.getState().update({ iconPositions: {} });
 
+const UNSAVED_DETAIL = (n: number) => `${n === 1 ? 'A document has' : `${n} documents have`} unsaved changes, which will be lost.`;
+
 export function restart() {
+  const unsaved = unsavedWindows().length;
   showAlert({
     message: 'Restart SEVEN OS?',
-    detail: 'All open windows will close. Your settings are kept.',
+    detail: unsaved ? UNSAVED_DETAIL(unsaved) : 'All open windows will close. Your settings are kept.',
     buttons: [
-      { label: 'Cancel' },
+      { label: 'Cancel', isDefault: unsaved > 0 },
       {
         label: 'Restart',
-        isDefault: true,
+        isDefault: unsaved === 0,
         action: () => {
           useWindowStore.getState().closeAll();
           useDesktopStore.getState().select(null);
@@ -41,6 +70,19 @@ export function restart() {
 }
 
 export function shutDown() {
+  const unsaved = unsavedWindows().length;
+  if (unsaved) {
+    showAlert({
+      message: 'Shut down SEVEN OS?',
+      detail: UNSAVED_DETAIL(unsaved),
+      buttons: [{ label: 'Cancel', isDefault: true }, { label: 'Shut Down', action: forceShutDown }],
+    });
+    return;
+  }
+  forceShutDown();
+}
+
+function forceShutDown() {
   useWindowStore.getState().closeAll();
   useDesktopStore.getState().select(null);
   useDesktopStore.getState().setPhase('shut-down');

@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 import { db } from '../persistence/db';
-import { detectFormat } from './content';
+import { detectFormat, formatSize, MAX_IMPORT_BYTES } from './content';
 import {
-  applyChange, FsError, planAddFile, planCreateFolder, planEmptyTrash, planMove, planRename, planRestore, planTrash,
+  applyChange, FsError, planAddFile, planCreateFolder, planEmptyTrash, planMove, planRename, planRestore, planTrash, planWriteFile,
   seedTree, validateTree, type Change, type Tree,
 } from './tree';
 
@@ -28,6 +28,8 @@ interface FsStore {
   restore: (id: string) => Promise<void>;
   emptyTrash: () => Promise<void>;
   addFile: (parentId: string, name: string, bytes: Uint8Array<ArrayBuffer>) => Promise<string>;
+  /** Replaces a file's contents. The format is detected again from the new bytes. */
+  writeFile: (id: string, bytes: Uint8Array<ArrayBuffer>) => Promise<void>;
   readFile: (id: string) => Promise<Uint8Array<ArrayBuffer>>;
   /** Every file's bytes, for a backup. */
   readAllContents: () => Promise<Map<string, Uint8Array<ArrayBuffer>>>;
@@ -119,6 +121,12 @@ export const useFsStore = create<FsStore>()((set, get) => {
         const id = newId();
         await commit(planAddFile(get().tree, parentId, id, name, bytes.length, detectFormat(bytes), Date.now()), [[id, bytes]]);
         return id;
+      }),
+
+    writeFile: (id, bytes) =>
+      exclusive(async () => {
+        if (bytes.length > MAX_IMPORT_BYTES) throw new FsError(`Files can't be bigger than ${formatSize(MAX_IMPORT_BYTES)}.`);
+        await commit(planWriteFile(get().tree, id, bytes.length, detectFormat(bytes), Date.now()), [[id, bytes]]);
       }),
 
     async readFile(id) {
