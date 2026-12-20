@@ -148,7 +148,7 @@ System menus themselves are built in `src/shell/MenuBar/menus.ts`. Features that
 
 ## Alerts
 
-Use `showAlert({ message, detail, buttons })` from `src/shell/Dialogs/alertStore.ts`. Keep the message short; put consequences in `detail`, which is read out as the alert's description. Escape presses the button labelled exactly "Cancel"; a one-button alert is dismissed; otherwise Escape does nothing. So give every alert that confirms something destructive a "Cancel" button, and make Cancel the default (`isDefault: true`) when the other choice loses work.
+Use `showAlert({ message, detail, buttons })` from `src/core/dialogs/alertStore.ts`. Keep the message short; put consequences in `detail`, which is read out as the alert's description. Escape presses the button labelled exactly "Cancel"; a one-button alert is dismissed; otherwise Escape does nothing. So give every alert that confirms something destructive a "Cancel" button, and make Cancel the default (`isDefault: true`) when the other choice loses work.
 
 For news that needs no answer ("Backup saved."), use `notify({ message, detail? })` from `src/core/notifications/notificationStore.ts` instead. It shows a small notice top right that leaves after about 5 seconds; text is flattened to one line and capped. Never use the browser's Notification API or ask for notification permission; `src/shell/Notifications/Notifications.test.tsx` fails if any source file does.
 

@@ -11,7 +11,7 @@ import { imageSizeProblem, MAX_IMAGE_SIDE } from '../../core/filesystem/imageInf
 import { children, FsError, isInside, ROOT, TRASH, uniqueName, type FileFormat, type FsNode } from '../../core/filesystem/tree';
 import { notify } from '../../core/notifications/notificationStore';
 import { useWindowStore } from '../../core/windows/windowStore';
-import { attempt, showAlert } from '../../shell/Dialogs/alertStore';
+import { attempt, showAlert } from '../../core/dialogs/alertStore';
 import { fileProblem } from '../ImageViewer/viewerState';
 import { applyChunked, validPixels, type Adjustment, type Pixels } from './adjust';
 import { editedName, photoState, saveTarget } from './photoState';

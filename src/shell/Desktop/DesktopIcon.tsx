@@ -1,6 +1,6 @@
 import { useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { Icon } from '../../components/ui/icons';
-import { dropIntoProps } from '../fileDrag';
+import { dropIntoProps } from '../../core/filesystem/fileDrag';
 import type { IconSize } from '../../core/settings/settings';
 import type { DesktopItem } from './desktopItems';
 

@@ -2,7 +2,7 @@ import type { AppManifest, MenuItem } from '../../core/applications/types';
 import { useFsStore } from '../../core/filesystem/fsStore';
 import { isInside, TRASH } from '../../core/filesystem/tree';
 import { undoable } from '../../core/filesystem/undoStore';
-import { attempt } from '../../shell/Dialogs/alertStore';
+import { attempt } from '../../core/dialogs/alertStore';
 import { Finder, finderState } from './Finder';
 import { exportItem, importInto, newFolder, openItem } from './finderActions';
 

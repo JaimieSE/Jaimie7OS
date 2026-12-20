@@ -1,6 +1,6 @@
 import { create } from 'zustand';
-import { FsError } from '../../core/filesystem/tree';
-import { beep } from '../../core/sound';
+import { FsError } from '../filesystem/tree';
+import { beep } from '../sound';
 
 export interface AlertButton { label: string; action?: () => void; isDefault?: boolean }
 export interface Alert { message: string; detail?: string; buttons: AlertButton[] }

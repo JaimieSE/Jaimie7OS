@@ -5,7 +5,7 @@ import { useFsStore } from '../../core/filesystem/fsStore';
 import { useWindowStore } from '../../core/windows/windowStore';
 import { Button, Checkbox } from '../../components/ui/controls';
 import { Icon } from '../../components/ui/icons';
-import { showAlert } from '../../shell/Dialogs/alertStore';
+import { showAlert } from '../../core/dialogs/alertStore';
 import { openItem } from '../Finder/finderActions';
 import { MAX_QUERY, MAX_RESULTS, MAX_SCAN_BYTES, normalizeQuery, searchTree, type SearchMatch, type SearchResult } from './search';
 import './find.css';

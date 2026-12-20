@@ -1,6 +1,6 @@
 import type { DragEvent } from 'react';
-import { undoable } from '../core/filesystem/undoStore';
-import { attempt } from './Dialogs/alertStore';
+import { undoable } from './undoStore';
+import { attempt } from '../dialogs/alertStore';
 
 /** The drag data type for SEVEN OS items, so drops from outside the browser are ignored. */
 export const ITEM_DRAG_TYPE = 'application/x-seven-os-item';

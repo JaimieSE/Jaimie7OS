@@ -10,7 +10,7 @@ import { useWindowStore } from '../../core/windows/windowStore';
 import { Desktop } from '../../shell/Desktop/Desktop';
 import { useDesktopStore } from '../../shell/Desktop/desktopStore';
 import { AlertDialog } from '../../shell/Dialogs/AlertDialog';
-import { useAlertStore } from '../../shell/Dialogs/alertStore';
+import { useAlertStore } from '../../core/dialogs/alertStore';
 import { MenuBar } from '../../shell/MenuBar/MenuBar';
 import { APPS, registerApps } from '..';
 import { photoEditorManifest } from './manifest';

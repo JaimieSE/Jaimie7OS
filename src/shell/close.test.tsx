@@ -10,7 +10,7 @@ import { restart, shutDown, unsavedWindows } from './actions';
 import { Desktop } from './Desktop/Desktop';
 import { useDesktopStore } from './Desktop/desktopStore';
 import { AlertDialog } from './Dialogs/AlertDialog';
-import { useAlertStore } from './Dialogs/alertStore';
+import { useAlertStore } from '../core/dialogs/alertStore';
 import { MenuBar } from './MenuBar/MenuBar';
 
 const dirtyApp: AppManifest = {

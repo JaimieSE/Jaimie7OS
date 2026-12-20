@@ -1,7 +1,7 @@
 import { useEffect, useReducer, useRef } from 'react';
 import type { AppContext } from '../../core/applications/types';
 import { selectActiveWindow, useWindowStore } from '../../core/windows/windowStore';
-import { useAlertStore } from '../../shell/Dialogs/alertStore';
+import { useAlertStore } from '../../core/dialogs/alertStore';
 import { INITIAL, keyFromKeyboard, press, type CalcKey } from './calculator';
 import './calculator.css';
 

@@ -6,8 +6,8 @@ import { undoable } from '../../core/filesystem/undoStore';
 import { children, ROOT, TRASH, type FsNode } from '../../core/filesystem/tree';
 import { useSettingsStore } from '../../core/settings/settingsStore';
 import { Icon } from '../../components/ui/icons';
-import { attempt } from '../../shell/Dialogs/alertStore';
-import { dragItemProps, dropIntoProps } from '../../shell/fileDrag';
+import { attempt } from '../../core/dialogs/alertStore';
+import { dragItemProps, dropIntoProps } from '../../core/filesystem/fileDrag';
 import { openItem } from './finderActions';
 
 export type FinderView = 'icon' | 'list';

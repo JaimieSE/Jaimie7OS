@@ -9,7 +9,7 @@ import { useSettingsStore } from '../../core/settings/settingsStore';
 import { useWindowStore } from '../../core/windows/windowStore';
 import { Desktop } from '../../shell/Desktop/Desktop';
 import { useDesktopStore } from '../../shell/Desktop/desktopStore';
-import { useAlertStore } from '../../shell/Dialogs/alertStore';
+import { useAlertStore } from '../../core/dialogs/alertStore';
 import { MenuBar } from '../../shell/MenuBar/MenuBar';
 import { registerApps } from '..';
 

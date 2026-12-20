@@ -5,7 +5,7 @@ import { imageSizeProblem, readImageSize } from '../../core/filesystem/imageInfo
 import { children, FsError, isInside, ROOT, TRASH, type FileFormat, type FsNode, type Tree } from '../../core/filesystem/tree';
 import { notify } from '../../core/notifications/notificationStore';
 import { useWindowStore } from '../../core/windows/windowStore';
-import { attempt, showAlert } from '../../shell/Dialogs/alertStore';
+import { attempt, showAlert } from '../../core/dialogs/alertStore';
 import { bitmapToRgba, MAX_SIDE, rgbaToBitmap, type Bitmap } from './paintCore';
 import { getDoc, setDoc } from './paintDocs';
 import { exportName, NEW_FILE_NAME, paintState } from './paintState';

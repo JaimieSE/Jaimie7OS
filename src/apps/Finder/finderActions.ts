@@ -6,7 +6,7 @@ import { undoable } from '../../core/filesystem/undoStore';
 import { downloadBytes, pickFiles } from '../../core/filesystem/hostFiles';
 import { FsError, type FsNode } from '../../core/filesystem/tree';
 import { useWindowStore } from '../../core/windows/windowStore';
-import { attempt, showAlert } from '../../shell/Dialogs/alertStore';
+import { attempt, showAlert } from '../../core/dialogs/alertStore';
 
 const fs = () => useFsStore.getState();
 

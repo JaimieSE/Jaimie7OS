@@ -9,7 +9,7 @@ SEVEN OS is a Macintosh System 7-inspired, local-first desktop that runs in the 
 
 ## Architecture principles
 
-- `src/core/` holds OS services with no app-specific code. `src/shell/` is the desktop UI. Each app lives in `src/apps/<Name>/` with a component and a typed `AppManifest`, and is registered by adding it to `APPS` in `src/apps/index.ts`. No runtime plugin loading.
+- `src/core/` holds OS services with no app-specific code and never imports the shell or apps. `src/shell/` is the desktop UI. Apps use core services (`core/dialogs` for `showAlert`/`attempt`, `core/windows`, `core/filesystem`) and never import `src/shell/`, except Keyboard Shortcuts, which lists the shell's menus; ESLint enforces both. Each app lives in `src/apps/<Name>/` with a component and a typed `AppManifest`, and is registered by adding it to `APPS` in `src/apps/index.ts`. No runtime plugin loading.
 - The window manager (`core/windows/windowStore.ts`) is app-agnostic. Per-window app state goes in the window's `data`. Window rectangles always go through `clampRect`.
 - Apps add menu items only through `manifest.menus(ctx)` (File and View).
 - Communication is through typed Zustand stores. There is no event bus; do not add one without a concrete cross-app need.

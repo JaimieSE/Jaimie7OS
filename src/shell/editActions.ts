@@ -5,7 +5,7 @@ import { FsError, isInside, ROOT, TRASH } from '../core/filesystem/tree';
 import { undoLabel, undoLast, useUndoStore, type UndoStep } from '../core/filesystem/undoStore';
 import type { WindowState } from '../core/windows/windowStore';
 import { useWindowStore } from '../core/windows/windowStore';
-import { attempt, showAlert } from './Dialogs/alertStore';
+import { attempt, showAlert } from '../core/dialogs/alertStore';
 
 /**
  * The Edit menu. What it acts on depends on focus:

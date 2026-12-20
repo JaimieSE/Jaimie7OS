@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Button } from '../../components/ui/controls';
-import { useAlertStore } from './alertStore';
+import { useAlertStore } from '../../core/dialogs/alertStore';
 
 export function AlertDialog() {
   const { alert, dismiss } = useAlertStore();

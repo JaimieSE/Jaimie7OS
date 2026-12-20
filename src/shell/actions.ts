@@ -11,7 +11,7 @@ import { useSettingsStore } from '../core/settings/settingsStore';
 import { useWindowStore } from '../core/windows/windowStore';
 import { useDesktopStore } from './Desktop/desktopStore';
 import { DESKTOP_ITEMS, type DesktopItem } from './Desktop/desktopItems';
-import { attempt, showAlert } from './Dialogs/alertStore';
+import { attempt, showAlert } from '../core/dialogs/alertStore';
 
 /** Windows whose app reports unsaved changes. */
 export function unsavedWindows() {

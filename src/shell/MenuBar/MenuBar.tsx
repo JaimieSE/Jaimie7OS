@@ -8,7 +8,7 @@ import { selectActiveWindow, useWindowStore } from '../../core/windows/windowSto
 import { Icon } from '../../components/ui/icons';
 import { MenuList } from '../../components/ui/MenuList';
 import { useDesktopStore } from '../Desktop/desktopStore';
-import { useAlertStore } from '../Dialogs/alertStore';
+import { useAlertStore } from '../../core/dialogs/alertStore';
 import { formatClock } from './clock';
 import { buildMenus, appMenusOf, findShortcut, typesCharacter, withCurrentEdit } from './menus';
 

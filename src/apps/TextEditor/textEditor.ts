@@ -4,7 +4,7 @@ import { useFsStore } from '../../core/filesystem/fsStore';
 import { notify } from '../../core/notifications/notificationStore';
 import { children, FsError, isInside, MAX_NAME, ROOT, TRASH } from '../../core/filesystem/tree';
 import { useWindowStore } from '../../core/windows/windowStore';
-import { attempt, showAlert } from '../../shell/Dialogs/alertStore';
+import { attempt, showAlert } from '../../core/dialogs/alertStore';
 
 export const UNTITLED = 'untitled';
 export const NEW_FILE_NAME = 'untitled.txt';
