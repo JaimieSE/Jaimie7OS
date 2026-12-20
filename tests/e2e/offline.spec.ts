@@ -37,6 +37,8 @@ test('serves an installable web app manifest and a worker that is always revalid
   await boot(page);
   const href = await page.locator('link[rel="manifest"]').getAttribute('href');
   expect(href).toBe('/manifest.webmanifest');
+  // Sent with the login cookie, so installing works behind Cloudflare Access.
+  expect(await page.locator('link[rel="manifest"]').getAttribute('crossorigin')).toBe('use-credentials');
   const manifest = await (await request.get(href!)).json();
   expect(manifest).toMatchObject({ name: 'SEVEN OS', start_url: '/', scope: '/', display: 'standalone' });
   for (const icon of manifest.icons as { src: string }[]) {
