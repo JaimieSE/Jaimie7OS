@@ -7,7 +7,7 @@ import { isValidName } from './path';
  */
 export type FsKind = 'folder' | 'file';
 /** What a file's bytes are, detected from its content, never its name. */
-export type FileFormat = 'text' | 'png' | 'jpeg' | 'gif' | 'webp' | 'mp3' | 'wav' | 'ogg' | 'flac' | 'binary';
+export type FileFormat = 'text' | 'png' | 'jpeg' | 'gif' | 'webp' | 'mp3' | 'wav' | 'ogg' | 'flac' | 'mp4' | 'binary';
 
 export interface FsNode {
   id: string;
@@ -33,7 +33,7 @@ export const MAX_NAME = 255;
 export class FsError extends Error {}
 
 const ID_PATTERN = /^(root|trash|[0-9a-f-]{36})$/;
-const FORMATS: FileFormat[] = ['text', 'png', 'jpeg', 'gif', 'webp', 'mp3', 'wav', 'ogg', 'flac', 'binary'];
+const FORMATS: FileFormat[] = ['text', 'png', 'jpeg', 'gif', 'webp', 'mp3', 'wav', 'ogg', 'flac', 'mp4', 'binary'];
 
 export function checkName(name: string): string {
   const trimmed = name.trim();

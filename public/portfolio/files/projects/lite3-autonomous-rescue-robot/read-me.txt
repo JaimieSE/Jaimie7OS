@@ -1,0 +1,93 @@
+Lite3 Autonomous Rescue Robot
+SUTD Legged Robot Challenge 2026 · Intelligent Robotics, Group 8
+
+A DEEP Robotics Lite3 quadruped that explores an unknown, earthquake-damaged arena on its own: mapping it, crossing rubble, climbing stairs, finding survivors and hazards, and reporting each finding with its location to a scoring server.
+
+The SUTD Legged Robot Challenge simulates post-earthquake search and rescue in a damaged shopping mall. The robot starts in an arena of 3 × 5 cells (about 1 m each) with no prior map, and must explore it autonomously: crossing rubble cells, climbing stairs, pushing through hanging curtains, finding hand tools, a hazard sign and two survivors, decoding a survivor's QR message, reporting each with its room type and arena coordinates, and stopping by itself in the final cell for a drone launch.
+
+At a glance
+-----------
+• 55 / 100: Best ground score
+• 0: Teleoperated moves
+• 100 °C: NUC peak temp we worked around
+• 5: Team members (3 on the robot)
+• 27 Nov 2026: Competition day
+• 12 min: Per run, restarts included
+• 3 × 5: Arena cells
+
+My role
+-------
+• Set up the robot's navigation and mapping, and wrote the logic that ties them together.
+• Integrated scene understanding (camera perception) with navigation and mapping, so what the robot sees changes where it goes.
+• Built RViz2 indicators that show the robot's reasoning live: its course grid, room scans, stair and curtain cues.
+• Designed and built the monitoring dashboard on my own.
+• Coordinated the team on the robot side. Two teammates worked separately on the drone.
+
+Constraints
+-----------
+• No pre-mapping: the arena layout was changed on the morning of the competition.
+• Software freeze before the rounds: no map, parameter or code changes during a run.
+• Reported positions had to fall within 0.5 m of the true cell centre.
+• The robot's built-in AI gait was allowed only from one cell before to one cell after the stairs.
+• Any manual help scored zero for that obstacle.
+• Keep working when the cloud scene-understanding service is slow or returns nothing usable.
+• The robot we were given already had hardware faults: lagging odometry and LiDAR, and a NUC computer that constantly overheated.
+
+Decisions
+---------
+• Bridged the Raspberry Pi into the robot's ROS 2 network and moved the depth camera onto it, taking camera processing off the overheating NUC. A teammate trained the detection model; together we integrated scene understanding with movement, so navigation took stair and curtain cues from the Pi.
+• Cut a hop out of the data path: instead of sensor data passing through the robot's system computer on its way to our navigation stack, it went straight to us.
+• Ran FAST-LIO SLAM locally on our own computer after measuring that the delay was worst on the robot's system computer, which the TAs did not expect.
+• Added a filter that rejects odometry jumps. Leg odometry once reported a 14.8 m move when the robot switched into stair mode after walking two cells, and the safety watchdog believed it.
+• Built the dashboard so the team could see these problems live (CPU temperature, sensor rates, network delay, robot pose) and record each run to compare against the next.
+
+Testing
+-------
+• Ran repeated full practice runs on two arena layouts (A and B) in the week before the competition.
+• Recorded runs with the dashboard to compare sensor rates, temperatures and trajectories between changes.
+• Kept automated test suites for the movement and locomotion code passing as the system changed.
+
+Results
+-------
+• 55 / 100: Best ground score
+• 0: Teleoperated moves in the scoring run
+• 1: Restart
+• All: Terrain obstacles crossed autonomously
+• M01: Found and located the hand tools
+• 163.5 m: Walked autonomously in one 34-minute practice run
+• 100 °C: NUC peak temperature in practice
+• 82%: Of a 14-minute run spent above 80 °C
+
+Outcome
+-------
+• On competition day the robot crossed the terrain obstacles autonomously with no teleoperation and one navigation restart, scoring 55 of 100 ground points. It completed one scene-understanding task, finding the hand tools and reporting their location; a second was needed to qualify for the autonomy bonus, so that is where the remaining points went.
+
+What I learned
+--------------
+• Measure before you trust the setup. The delay was worst on the robot's own system computer, against what everyone expected; running SLAM locally fixed what tuning could not.
+• On real hardware, the robot's health is part of the problem. Measuring temperature and sensor rates turned vague failures into specific, fixable ones.
+• Moving load between computers can matter more than optimising code: offloading the camera to the Pi kept navigation usable on an overheating NUC.
+• Never trust a single sensor blindly. Odometry jumps would have triggered false safety stops without a sanity check.
+
+Tools
+-----
+• Languages: Python, TypeScript
+• Software: ROS 2 Humble, Nav2, FAST-LIO SLAM, RViz2, Next.js, YOLO
+• Hardware: DEEP Robotics Lite3, Livox MID-360 LiDAR, Orbbec RGB-D camera, Raspberry Pi 5, Intel NUC
+
+Code
+----
+• Autonomous Navigation: https://github.com/JaimieSE/Lite3-Autonomous-Navigation
+• Monitoring Dashboard: https://github.com/JaimieSE/Lite3_Monitoring_Dashboard
+• Scene Understanding: https://github.com/JaimieSE/Lite3-Scene-Understanding
+• Live Mission: https://github.com/JaimieSE/Lite3-Live-Mission
+• Rescue Mission: https://github.com/JaimieSE/Lite3-Rescue-Mission
+
+In this folder
+--------------
+• dashboard-live-view-simulator.png: Monitoring dashboard, live view (shown in simulator mode): SLAM map, robot pose, navigation state and diagnostics.
+• dashboard-overheating-run.png: Real 14-minute practice run: thermal throttling and overheating warnings from the first seconds, then the LiDAR scan drops out.
+• dashboard-exploration-run.png: Real 34-minute practice run: 163.5 m walked. The long straight lines across the trajectory are odometry jumps.
+• dashboard-compare-runs.png: Comparing two real runs side by side: distance, link delay, temperatures and sensor rates.
+• dashboard-thermal-closeup.png: Overheating, recorded by my dashboard. A 14-minute practice run: the NUC sits near 100 °C, and about five minutes in the LiDAR scan rate drops from 10 Hz to zero and the robot stops.
+• lite3-stairs.mp4: Lite3 climbing the competition stairs on its own, SUTD Legged Robot Challenge 2026

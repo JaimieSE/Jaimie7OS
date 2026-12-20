@@ -1,0 +1,32 @@
+PDFbot
+Personal project
+
+Ask questions about your PDFs in the browser. It finds the passages that best match your question and has Google Gemini answer from those passages only, citing each source file.
+
+I built PDFbot because I wanted to understand what RAG (retrieval-augmented generation) actually is, and the easiest way for me to learn something is to get my hands on it and experiment. Upload PDFs, ask a question, and it finds the passages that match best, then has Google Gemini answer using only those passages, listing each source and how closely it matched.
+
+At a glance
+-----------
+• Solo: Personal project
+• Learning: Built to understand RAG
+
+Decisions
+---------
+• Split each PDF into overlapping chunks of about 400 characters, breaking at word boundaries, so a passage keeps enough context to be useful.
+• Set a minimum relevance score so unrelated questions return nothing rather than random passages.
+• Told the model to answer only from the retrieved passages, and showed every source with its match score so answers can be checked.
+• Cached the embeddings and only rebuilt them when a PDF changes, instead of re-reading every file on each question.
+• Without an API key it still works as a search tool, showing the best-matching passages.
+
+What I learned
+--------------
+• How retrieval actually works: turning text into embeddings, finding the nearest passages, and handing only those to the model.
+• Chunking is a trade-off. Smaller chunks match more precisely but lose context, and you can see chunks starting mid-sentence in the results.
+
+Code
+----
+• Code: https://github.com/JaimieSE/PDFbot
+
+In this folder
+--------------
+• pdfbot-retrieval.png: PDFbot answering from a sample PDF of study notes: the four best-matching passages with their match scores. This run had no Gemini key, so it shows the retrieved passages without a written answer.

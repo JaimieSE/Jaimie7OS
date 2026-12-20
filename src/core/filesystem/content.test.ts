@@ -10,6 +10,20 @@ const concat = (...parts: Uint8Array[]) => {
 };
 
 describe('detectFormat', () => {
+  const box = (brand: string) => new Uint8Array([0, 0, 0, 0x20, ...[...'ftyp' + brand].map((c) => c.charCodeAt(0)), 0, 0, 0, 0, 0xff, 0x00]);
+
+  it.each(['isom', 'mp42', 'avc1', 'M4V '])('detects MP4 video with brand %j', (brand) => {
+    expect(detectFormat(box(brand))).toBe('mp4');
+  });
+
+  it.each(['M4A ', 'heic', 'avif', 'qt  ', 'xxxx'])('does not call brand %j video', (brand) => {
+    expect(detectFormat(box(brand))).toBe('binary');
+  });
+
+  it('needs the whole header', () => {
+    expect(detectFormat(box('isom').slice(0, 11))).toBe('binary');
+  });
+
   it('detects PNG', () => {
     expect(detectFormat(bytes(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13))).toBe('png');
   });

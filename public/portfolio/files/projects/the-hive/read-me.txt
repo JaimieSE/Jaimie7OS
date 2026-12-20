@@ -1,0 +1,74 @@
+The Hive
+SUTD 3D Project, with ST Engineering
+
+A prototype of a self deploying solar farm using swarm system to provide energy to remote areas.
+
+The Hive is a proof of concept for a portable solar park that powers hydrogen production at remote sites: a swarm of self-deploying solar units, about 70 of which pack into one shipping container. The prototype demonstrated the folding solar mechanism, movement and power system; full autonomy and unit-to-unit communication were the planned next stage.
+
+At a glance
+-----------
+• 1 month: Proof-of-concept sprint
+• 5: Team members
+• ST Eng.: Stakeholder showcase
+• 5: Team members
+• 1 month: Project duration
+
+My role
+-------
+• Led solar-PV integration: all the power sizing, circuitry and system wiring.
+• Coordinated project delivery across the team and produced supporting media and presentation materials.
+
+Constraints
+-----------
+• Deliver a functional proof of concept supported by engineering calculations.
+• Demonstrate compact storage and reliable expansion of the flasher-fold origami mechanism.
+
+Decisions
+---------
+• Chose a flasher-fold origami pattern, inspired by NASA's prototype for deploying foldable solar panels in space. It packs the most compactly while opening into the largest surface for collecting sun.
+• Picked the flasher over the Miura fold because it expands from the centre rather than in one direction, which suits a compact mobile unit.
+• Drove the expansion with Mechanism 224 from 507 Mechanical Movements, which turns circular motion into exact linear motion, so the panels open from a central hub.
+• After several iterations, settled on a custom design with 3 guide rails and 3 extension arms.
+
+Testing
+-------
+• Tested analogue-controller navigation supported by ultrasonic sensing.
+• Evaluated mechanism movement and expansion behaviour of the flasher-fold origami structure.
+
+Results
+-------
+• 3.0 kWp: Design output per full-scale unit
+• 4.6×: Area when fully open vs closed
+• 0.5 → 1 m: Full-scale radius, closed to open
+• ~70: Units per shipping container (TEU)
+• 13 cm: Prototype extension-arm travel
+• 0–90°: Prototype panel rotation
+
+What I learned
+--------------
+• How to size batteries properly for charging from solar.
+• The beauty of origami in engineering, and how to explore mechanical movements to actuate it.
+• Presenting to ST Engineering showed me what industry expects from a proposal.
+
+Parts
+-----
+• Solar Panel Module: Lightweight solar panels with integrated mounting brackets. I designed and iterated on the module and its folding pattern together with two teammates.
+• Swarm Communication System (concept): Proposed wireless mesh network for units to coordinate positions and share energy data. Presented as part of the proof of concept, not built in the prototype.
+• Movement Mechanism (proof of concept): The prototype could move around, demonstrating the idea; units navigating on their own to find the best placement was the planned full-scale design.
+• Energy Management Controller: MPPT-based charge control to maximise energy harvesting. I did all the power sizing and circuitry.
+
+Tools
+-----
+• Languages: Python, C++
+• Software: Fusion 360, MATLAB, Arduino, VS Code
+
+Poster and paper
+----------------
+• Poster: https://jaimiese.github.io/JaimiePort/assets/3dposter.pdf
+
+In this folder
+--------------
+• Solar.png: Solar Array Configuration - The deployed solar panel modules arranged for optimal energy generation
+• Origami.png: Origami Mechanism - Innovative folding design that allows compact storage and autonomous deployment of the units
+• Opening Mechanism.png: Opening Mechanism - From the book of moving mechanisms, we were inspired by mechanism 224 and added our twist on it.
+• 3dbooth.jpg: Presentation Booth - The project showcased to stakeholders, i.e ST Engineering, presenting proof of concept to be adopted.

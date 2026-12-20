@@ -1,4 +1,4 @@
-import { boot, expect, ORIGIN, test } from './fixtures';
+import { BASE, boot, expect, ORIGIN, test } from './fixtures';
 
 // After one visit the service worker has cached the build, so SEVEN OS starts with no network.
 test('starts offline after one visit', async ({ page, context }) => {
@@ -28,24 +28,27 @@ test('caches only this build, all from its own origin', async ({ page }) => {
   expect(cached.keys).toHaveLength(1);
   expect(cached.keys[0]).toMatch(/^seven-os-[0-9a-f]{16}$/);
   expect(cached.urls.length).toBeGreaterThan(3);
-  for (const url of cached.urls) expect(url.startsWith(`${ORIGIN}/`)).toBe(true);
-  expect(cached.urls).toContain(`${ORIGIN}/index.html`);
+  // Only files under the site's base path (all of the origin when it is "/").
+  for (const url of cached.urls) expect(url.startsWith(`${ORIGIN}${BASE}`)).toBe(true);
+  expect(cached.urls).toContain(`${ORIGIN}${BASE}`);
+  expect(cached.urls).toContain(`${ORIGIN}${BASE}index.html`);
   expect(cached.urls.some((u) => u.endsWith('/sw.js') || u.endsWith('.map') || u.endsWith('/_headers'))).toBe(false);
 });
 
 test('serves an installable web app manifest and a worker that is always revalidated', async ({ page, request }) => {
   await boot(page);
   const href = await page.locator('link[rel="manifest"]').getAttribute('href');
-  expect(href).toBe('/manifest.webmanifest');
+  expect(href).toBe(`${BASE}manifest.webmanifest`);
   // Sent with the login cookie, so installing works behind Cloudflare Access.
   expect(await page.locator('link[rel="manifest"]').getAttribute('crossorigin')).toBe('use-credentials');
   const manifest = await (await request.get(href!)).json();
-  expect(manifest).toMatchObject({ name: 'SEVEN OS', start_url: '/', scope: '/', display: 'standalone' });
+  // Relative to the manifest, so one file works at any base path (see pages.spec.ts).
+  expect(manifest).toMatchObject({ name: 'SEVEN OS', start_url: './', scope: './', display: 'standalone' });
   for (const icon of manifest.icons as { src: string }[]) {
-    expect(icon.src.startsWith('/icons/')).toBe(true);
-    expect((await request.get(icon.src)).ok()).toBe(true);
+    expect(icon.src.startsWith('./icons/')).toBe(true);
+    expect((await request.get(new URL(icon.src, `${ORIGIN}${href}`).href)).ok()).toBe(true);
   }
-  const sw = await request.get('/sw.js');
+  const sw = await request.get(`${BASE}sw.js`);
   expect(sw.ok()).toBe(true);
   expect(sw.headers()['content-security-policy']).toContain("default-src 'self'");
 });

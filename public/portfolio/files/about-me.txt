@@ -1,0 +1,28 @@
+Jaimie Ngu
+Product Engineering Portfolio
+
+I wire robots together, then make them think.
+
+Engineering Product Development student at SUTD, specialising in Robotics with a Minor in AI, who builds robots end to end: the wiring and firmware, the navigation and mapping, and the tools that show what the robot is thinking. Most recently, autonomous navigation for a quadruped rescue robot whose onboard computer was overheating to 100 °C.
+
+Roles
+-----
+• Automation Engineer
+• Robotics Engineer
+• FDM Enthusiast
+
+Looking for
+-----------
+Graduating May 2027 and looking for full-time roles in robotics, automation and product engineering. Open to working abroad or remotely.
+
+At a glance
+-----------
+• 55/100 Legged Robot Challenge: Ground score with fully autonomous locomotion, no teleoperation (SUTD, Nov 2026)
+• 6 Engineering projects: Lite3, DalLegs, The Hive, the colonoscopy antenna, a motor drive and PDFbot
+• 10+ Root cause analyses: Written during my Innowave Tech internship
+• 3 Countries: Studied and competed in Singapore, China and Taiwan
+
+Education
+---------
+• Bachelor of Engineering (Sep 2023 to May 2027). Engineering Product Development, specialising in Robotics with a Minor in AI
+• A Levels (Feb 2021 to Dec 2022). Physics, Mathematics, Chemistry and Economics

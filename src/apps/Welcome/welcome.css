@@ -1,0 +1,52 @@
+/* Welcome. One-bit chrome; the photo shows in colour, as in Image Viewer. */
+.s7-welcome {
+  height: 100%;
+  overflow: auto;
+  padding: 12px 14px;
+  box-sizing: border-box;
+  background: var(--s7-window-bg);
+  overflow-wrap: anywhere;
+}
+.s7-welcome p { margin: 8px 0; max-width: 60ch; }
+.s7-welcome__head { display: flex; gap: 12px; align-items: flex-start; }
+.s7-welcome__photo {
+  flex: none;
+  width: 96px;
+  height: auto;
+  border: 1px solid var(--s7-line);
+  box-shadow: 1px 1px 0 var(--s7-line);
+}
+.s7-welcome__intro { min-width: 0; }
+.s7-welcome .s7-welcome__eyebrow { margin: 0; font-size: var(--s7-small); }
+.s7-welcome__name { margin: 2px 0; font-size: 22px; font-weight: 600; letter-spacing: 1px; }
+.s7-welcome .s7-welcome__headline { margin: 4px 0; }
+.s7-welcome .s7-welcome__roles { margin: 4px 0; font-size: var(--s7-small); }
+.s7-welcome__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 6px;
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+}
+.s7-welcome__stat {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 6px;
+  border: 1px solid var(--s7-line);
+}
+.s7-welcome__value { font-size: 18px; }
+.s7-welcome__detail { font-size: var(--s7-small); }
+.s7-welcome__actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+.s7-welcome .s7-welcome__note { font-size: var(--s7-small); }
+.s7-welcome__heading { margin: 12px 0 4px; font-size: inherit; font-weight: 600; }
+.s7-welcome__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 6px 0;
+  padding: 0;
+  list-style: none;
+}
+.s7-welcome__link { color: inherit; text-decoration: underline; }
+.s7-welcome__link:hover { background: var(--s7-hilite); color: var(--s7-hilite-ink); }

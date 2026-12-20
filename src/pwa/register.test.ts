@@ -7,6 +7,12 @@ describe('registerServiceWorker', () => {
     expect(register).toHaveBeenCalledWith('/sw.js', { scope: '/' });
   });
 
+  it('registers the worker under the base path, scoped to it', async () => {
+    const register = vi.fn().mockResolvedValue({});
+    await expect(registerServiceWorker({ serviceWorker: { register } } as unknown as Navigator, '/Jaimie7OS/')).resolves.toBe(true);
+    expect(register).toHaveBeenCalledWith('/Jaimie7OS/sw.js', { scope: '/Jaimie7OS/' });
+  });
+
   it('does nothing where service workers are missing', async () => {
     await expect(registerServiceWorker(undefined)).resolves.toBe(false);
     await expect(registerServiceWorker({} as Navigator)).resolves.toBe(false);

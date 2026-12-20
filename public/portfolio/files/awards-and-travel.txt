@@ -1,0 +1,51 @@
+Awards
+------
+• SUTD Laurel Award: For representing the school
+
+Studying and competing abroad
+-----------------------------
+
+Shanghai Jiao Tong University (SJTU), Shanghai, China
+June 2024. Cross-curricular exchange
+
+What I did
+----------
+• Portable MRI design for the elderly
+• Interviewed elderly locals in Shanghai for user evaluation
+• Visited private and public elderly care homes to conduct preliminary research
+
+Photos (in Travel/Shanghai, China)
+----------------------------------
+• WUXIgroup.jpg: Shanghai cross-curricular exchange cohort
+• WUXIinterview.jpg: User interviews with elderly-care staff
+• WUXIpresentation.jpg: Portable MRI design presentation at SJTU
+
+VEXU Robotics Competition, Wuxi, China
+December 2024. Asia Pacific VEX Robotics Competition
+
+What I did
+----------
+• 3D printed broken parts on site for replacements
+• Managed part logistics
+
+Photos (in Travel/Wuxi, China)
+------------------------------
+• VEXgroup.jpg: SUTD delegation at the VEX Robotics Asia Open
+• VEXvenue.jpg: Wuxi competition venue
+• VEXrobot.jpg: Competition robot after on-site maintenance
+• VEXflag.jpg: International delegation ceremony
+
+Chang Gung University, Taiwan
+Feb 2026 to Jul 2026. International academic exchange
+
+What I did
+----------
+• Advanced Power Systems and Experiments: built a microcontroller-controlled inverter to drive an induction motor (see Projects)
+• Introduction to Medical Electronics
+• Machine Learning: researched and compared YOLO object-detection models (YOLOv7, YOLOv8 and YOLO26)
+• Economics (II)
+
+Photos (in Travel/Taiwan)
+-------------------------
+• CGUcampus.jpg: Chang Gung University campus
+• ACDCconverter.jpg: Motor-drive inverter board I built for Advanced Power Systems

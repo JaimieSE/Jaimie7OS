@@ -1,12 +1,23 @@
-import { test as base, expect, type Locator, type Page } from '@playwright/test';
+import { test as base, expect, type BrowserContext, type Locator, type Page } from '@playwright/test';
 
 export const ORIGIN = `http://localhost:${process.env.E2E_PORT ?? 4173}`;
+/** The path the site is served under (see playwright.config.ts): "/" or, as on GitHub Pages, "/Jaimie7OS/". */
+export const BASE = process.env.E2E_BASE || '/';
 
 /**
  * Every test fails if the page logs a console error (CSP violations are reported this way),
  * throws an uncaught error, or makes a request anywhere but the app's own origin.
  */
-export const test = base.extend<{ guard: { errors: string[]; requests: string[] } }>({
+export const test = base.extend<{ guard: { errors: string[]; requests: string[] }; portfolio: boolean; portfolioRoute: void }>({
+  /** Off by default, so other tests start from a plain desktop. `test.use({ portfolio: true })` turns it on. */
+  portfolio: [false, { option: true }],
+  portfolioRoute: [
+    async ({ context, portfolio }, use) => {
+      if (!portfolio) await withoutPortfolio(context);
+      await use();
+    },
+    { auto: true },
+  ],
   guard: [
     async ({ page }, use) => {
       const errors: string[] = [];
@@ -22,6 +33,13 @@ export const test = base.extend<{ guard: { errors: string[]; requests: string[] 
 });
 export { expect };
 
+/**
+ * Answers the portfolio list with an empty 204, so SEVEN OS starts as a plain desktop:
+ * no Portfolio folder and no Welcome window (src/portfolio/seed.ts skips quietly).
+ */
+export const withoutPortfolio = (context: BrowserContext) =>
+  context.route('**/portfolio/manifest.json', (route) => route.fulfill({ status: 204, body: '' }));
+
 /** Records a page's console errors, page errors and requests. Pass `guard`'s arrays to check another page (say, in a second browser context) the same way. */
 export function watchPage(page: Page, errors: string[], requests: string[]) {
   page.on('console', (m) => m.type() === 'error' && errors.push(`console: ${m.text()}`));
@@ -31,7 +49,8 @@ export function watchPage(page: Page, errors: string[], requests: string[]) {
 
 /** Loads the desktop and waits for the start-up splash to finish. */
 export async function boot(page: Page) {
-  const response = await page.goto('/');
+  // A path, not a URL, so it also works in contexts whose baseURL is ORIGIN alone.
+  const response = await page.goto(BASE);
   await expect(page.getByText('Welcome to SEVEN OS')).toBeHidden();
   await expect(page.locator('main.s7-desktop')).toBeVisible();
   return response;

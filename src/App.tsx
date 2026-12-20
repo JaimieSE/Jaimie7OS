@@ -11,6 +11,7 @@ import { AlertDialog } from './shell/Dialogs/AlertDialog';
 import { Notifications } from './shell/Notifications/Notifications';
 import { unsavedWindows } from './shell/actions';
 import { MenuBar } from './shell/MenuBar/MenuBar';
+import { startPortfolio } from './portfolio/seed';
 
 export function App() {
   const theme = useSettingsStore((s) => s.settings.theme);
@@ -21,6 +22,8 @@ export function App() {
       setPhase('running');
       // Ask once per start for the browser to keep files even when the disk fills up.
       void useStorageStore.getState().requestKeep();
+      // Copies the portfolio into Seven HD and opens Welcome on a first visit (src/portfolio/).
+      void startPortfolio();
     });
   }, [setPhase]);
 

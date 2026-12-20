@@ -32,8 +32,11 @@ interface FsStore {
   emptyTrash: () => Promise<void>;
   /** Copies an item (a folder with everything in it) into a folder. Returns the copy's id. */
   copy: (id: string, toParentId: string) => Promise<string>;
-  /** Plans several changes against the latest tree, one after another, and commits them as one. If any plan throws, nothing changes. */
-  batch: (plans: ((tree: Tree, now: number) => Change)[]) => Promise<void>;
+  /**
+   * Plans several changes against the latest tree, one after another, and commits them as one. If any plan throws, nothing changes.
+   * `contents` are file bytes for files the plans add, keyed by the ids the caller gave them; they are written in the same transaction.
+   */
+  batch: (plans: ((tree: Tree, now: number) => Change)[], contents?: [string, Uint8Array<ArrayBuffer>][]) => Promise<void>;
   addFile: (parentId: string, name: string, bytes: Uint8Array<ArrayBuffer>) => Promise<string>;
   /** Replaces a file's contents. The format is detected again from the new bytes. */
   writeFile: (id: string, bytes: Uint8Array<ArrayBuffer>) => Promise<void>;
@@ -125,7 +128,7 @@ export const useFsStore = create<FsStore>()((set, get) => {
     restore: (id) => run((t, now) => planRestore(t, id, now)),
     emptyTrash: () => run((t) => planEmptyTrash(t)),
 
-    batch: (plans) =>
+    batch: (plans, contents = []) =>
       exclusive(async () => {
         const now = Date.now();
         let tree = get().tree;
@@ -137,7 +140,11 @@ export const useFsStore = create<FsStore>()((set, get) => {
           change.remove.forEach((id) => { put.delete(id); remove.add(id); });
           change.put.forEach((n) => { remove.delete(n.id); put.set(n.id, n); });
         }
-        await commit({ put: [...put.values()], remove: [...remove] });
+        for (const [id, bytes] of contents) {
+          const node = put.get(id);
+          if (node?.kind !== 'file' || node.size !== bytes.length) throw new FsError('A file\'s contents don\'t match it.');
+        }
+        await commit({ put: [...put.values()], remove: [...remove] }, contents);
       }),
 
     copy: (id, toParentId) =>

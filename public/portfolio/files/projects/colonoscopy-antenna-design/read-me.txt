@@ -1,0 +1,74 @@
+Colonoscopy Antenna Design
+Electromagnetism & Applications
+
+A miniaturised double helical antenna designed to fit within a swallowable pill for colonoscopy applications.
+
+This project explores the electromagnetic design and miniaturisation of an ingestible antenna. The antenna is dimensioned to fit within a pill-sized capsule while supporting wireless communication from inside the human body.
+
+At a glance
+-----------
+• 907.57 MHz: Measured marker
+• −10.05 dB: Measured S11
+• 1.15 dBi: Simulated gain
+• 4: Team members
+• 1 month: Project duration
+• 26 × 11 mm: Antenna envelope
+• 900 MHz: Target frequency
+
+My role
+-------
+• Led antenna design and electromagnetic simulation work.
+• Produced supporting media and technical presentation materials.
+
+Constraints
+-----------
+• Fit the antenna within a 26 mm × 11 mm swallowable capsule envelope.
+• Limit tissue heating while maintaining useful in-body wireless performance.
+• Target operation around 900 MHz.
+
+Decisions
+---------
+• Designed a double helical antenna with a double feed, inspired by the standard helical antenna and curved into a cylinder to use the limited capsule volume efficiently.
+• Chose 900 MHz to balance data rate against tissue heating, aiming to beat ~400 MHz on data rate and 2.4 GHz on heating.
+• Simulated inside a phantom model (colon, small intestine and muscle tissue) so performance and heating could be checked against ICNIRP safety limits.
+
+Testing
+-------
+• Simulated antenna gain, return loss and radiation behaviour in CST Studio Suite.
+
+Results
+-------
+• 22.3 × 7.8 mm: Antenna size (limit 26 × 11 mm)
+• −21 dB: Simulated return loss in phantom model
+• 0.5 W/kg: Peak SAR (safety limit 2 W/kg)
+• ~3%: In-body efficiency (market ~1%)
+• −8.1 dB: Simulated S11 / return loss
+• 15%: Reflected power at the stated S11
+• 1.15 dBi: Simulated gain
+• 907.57 MHz: Measured VNA marker frequency
+• −10.05 dB: Measured S11 at the marker
+
+What I learned
+--------------
+• The trade-offs at 900 MHz. Compared with the ~400 MHz band it offers more bandwidth for higher data rates, but loses more signal in tissue. Compared with 2.4 GHz it penetrates deeper and heats tissue less, but its longer wavelength makes the antenna much harder to shrink into a capsule, which is why we wound it into a double helix.
+• Simulation and reality diverge inside the body. Flesh is hard to model accurately, so simulated and measured return loss did not match exactly, and real-world body attenuation is the biggest open question.
+
+Parts
+-----
+• Double Helical Structure: A compact radiating element constrained by the dimensions of a swallowable capsule provides circular polarization with low return loss.
+• In-body Communication: The design considers transmission through biological tissue for capsule-colonoscopy telemetry.
+
+Tools
+-----
+• Software: CST Studio Suite, Canva
+
+Poster and paper
+----------------
+• Poster: https://jaimiese.github.io/JaimiePort/assets/AntennaPoster.pdf
+
+In this folder
+--------------
+• Antenna.jpg: CST model of the miniaturised antenna geometry.
+• Circularpolarisation.jpg: Simulated circular-polarisation result from CST Studio Suite.
+• Circularpolarisation2.jpg: Additional circular-polarisation simulation used to evaluate antenna behaviour.
+• Antennameasure.png: Vector-network-analyser S11 measurement with marker M1 at 907.57 MHz and approximately −10.05 dB.

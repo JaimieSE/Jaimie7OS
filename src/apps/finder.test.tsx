@@ -17,6 +17,7 @@ import { AlertDialog } from '../shell/Dialogs/AlertDialog';
 import { useAlertStore } from '../core/dialogs/alertStore';
 import { ITEM_DRAG_TYPE } from '../core/filesystem/fileDrag';
 import { MenuBar } from '../shell/MenuBar/MenuBar';
+import { LONG_PRESS_MS, resetTapOpen } from '../hooks/useLongPress';
 import { registerApps } from '.';
 
 vi.mock('../core/filesystem/hostFiles', () => ({ pickFiles: vi.fn(), downloadBytes: vi.fn() }));
@@ -535,5 +536,71 @@ describe('drag and drop', () => {
     drag(within(region('Seven HD')).getByRole('button', { name: 'Documents' }), within(region('Documents')).getByRole('button', { name: 'untitled folder' }));
     expect(await screen.findByRole('alertdialog', { name: '"Documents" can\'t be moved into itself.' })).toBeInTheDocument();
     expect(names(ROOT)).toEqual(['Documents', 'System Folder']);
+  });
+});
+
+describe('touch', () => {
+  const tap = (el: HTMLElement, pointerType = 'touch') => {
+    fireEvent.pointerDown(el, { pointerType, button: 0, clientX: 10, clientY: 10, pointerId: 1 });
+    fireEvent.pointerUp(el, { pointerType, button: 0, clientX: 10, clientY: 10, pointerId: 1 });
+    fireEvent.click(el);
+  };
+
+  beforeEach(() => {
+    resetTapOpen();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('a tap with a finger selects and opens a folder', () => {
+    openFinder(ROOT);
+    render(<Shell />);
+    tap(within(region('Seven HD')).getByRole('button', { name: 'Documents' }));
+    expect(windows()).toHaveLength(2);
+    expect(windows()[0]!.data.selected).toBe(node('Documents').id);
+    expect(windows()[1]!.data).toMatchObject({ folderId: node('Documents').id });
+  });
+
+  it('a mouse click only selects; opening still takes a double-click', () => {
+    openFinder(ROOT);
+    render(<Shell />);
+    const docs = within(region('Seven HD')).getByRole('button', { name: 'Documents' });
+    tap(docs, 'mouse');
+    expect(windows()).toHaveLength(1);
+    expect(windows()[0]!.data.selected).toBe(node('Documents').id);
+    fireEvent.doubleClick(docs);
+    expect(windows()).toHaveLength(2);
+  });
+
+  it('a double tap opens a file once, whatever dblclick the browser adds', async () => {
+    await act(() => fs().addFile(ROOT, 'note.seventest', new TextEncoder().encode('hi')));
+    openFinder(ROOT);
+    render(<Shell />);
+    const file = within(region('Seven HD')).getByRole('button', { name: 'note.seventest' });
+    tap(file);
+    act(() => vi.advanceTimersByTime(150));
+    tap(file);
+    fireEvent.doubleClick(file);
+    expect(windows().filter((w) => w.appId === textViewer.id)).toHaveLength(1);
+  });
+
+  it('holding a finger on an item selects it without opening, so Edit > Cut and Paste can move it', async () => {
+    openFinder(ROOT);
+    render(<Shell />);
+    const hd = region('Seven HD');
+    const system = within(hd).getByRole('button', { name: 'System Folder' });
+    fireEvent.pointerDown(system, { pointerType: 'touch', button: 0, clientX: 10, clientY: 10, pointerId: 1 });
+    act(() => vi.advanceTimersByTime(LONG_PRESS_MS));
+    fireEvent.pointerUp(system, { pointerType: 'touch', button: 0, clientX: 10, clientY: 10, pointerId: 1 });
+    fireEvent.click(system);
+    expect(windows()).toHaveLength(1);
+    expect(windows()[0]!.data.selected).toBe(node('System Folder').id);
+    vi.useRealTimers();
+
+    const user = userEvent.setup();
+    await choose(user, 'Edit', /^Cut/);
+    act(() => void openFinder(node('Documents').id));
+    await choose(user, 'Edit', /^Paste/);
+    await waitFor(() => expect(names(node('Documents').id)).toEqual(['System Folder', 'Welcome.txt']));
   });
 });

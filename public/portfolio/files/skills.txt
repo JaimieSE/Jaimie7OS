@@ -1,0 +1,54 @@
+Skills
+Engineering toolchain and applied capabilities.
+
+Robotics & ROS
+--------------
+• ROS 2 (Humble): System integration, Multi-computer bridging. Used in Lite3 Autonomous Rescue Robot.
+• Nav2: Autonomous navigation, Exploration. Used in Lite3 Autonomous Rescue Robot.
+• LiDAR SLAM (FAST-LIO): Mapping, Localisation. Used in Lite3 Autonomous Rescue Robot.
+• RViz2: Custom indicators of the robot's reasoning. Used in Lite3 Autonomous Rescue Robot.
+• Sensor diagnostics: Odometry filtering, Temperature and sensor-rate monitoring. Used in Lite3 Autonomous Rescue Robot.
+
+Embedded & Firmware
+-------------------
+• ESP32: Motor coordination, MQTT communication, Distributed control. Used in DalLegs.
+• Raspberry Pi 5: Central control, Computer vision, ESP32 coordination, Camera offload, ROS 2 bridging. Used in DalLegs, Lite3 Autonomous Rescue Robot, Induction Motor Speed Control.
+• FluidNC: YAML configuration, Two-rope navigation, Web control. Used in DalLegs.
+• MQTT: Raspberry Pi–ESP32 messaging, Control-system testing. Used in DalLegs.
+• G-code: Vertical-plane motion, Navigation commands. Used in DalLegs.
+• Arduino: Sensor integration, Prototype control, Ultrasonic navigation. Used in DalLegs, The Hive.
+• C++: Embedded control logic, Hardware integration. Used in DalLegs, The Hive.
+• Marlin: Motion-control firmware, Stepper coordination. Used in DalLegs.
+
+Electrical & Simulation
+-----------------------
+• CST Studio: Antenna simulation, S11 analysis, Radiation patterns. Used in Colonoscopy Antenna Design.
+• Power Budgeting: Supply sizing, Motor power planning, Solar-PV integration. Used in DalLegs, The Hive.
+• Circuit Wiring: System wiring, Controller integration, Hardware troubleshooting. Used in DalLegs, The Hive.
+• MATLAB: Engineering calculations, System analysis. Used in The Hive.
+• Power electronics: Rectifier and inverter stages, Gate drivers, Dead-time protection. Used in Induction Motor Speed Control.
+
+Mechanical & CAD
+----------------
+• Fusion 360: Mechanical CAD, Engineering drawings, Prototype assemblies. Used in DalLegs, The Hive.
+• 3D Printing: Rapid prototyping, Replacement parts, Material testing. Used in DalLegs, The Hive.
+
+AI & Computer Vision
+--------------------
+• Python: Vision pipeline, Data processing, Prototype tooling, ROS 2 nodes. Used in DalLegs, The Hive, Lite3 Autonomous Rescue Robot, PDFbot.
+• PyTorch: Model training, Inference evaluation. Used in DalLegs.
+• YOLO / OpenCV: Dirt classification, Camera inference, Model validation, Scene understanding. Used in DalLegs, Lite3 Autonomous Rescue Robot.
+
+AI & LLMs
+---------
+Newer ground for me: I'm learning by building.
+• LLM APIs (Claude, Gemini): Scene descriptions, Question answering. Used in Lite3 Autonomous Rescue Robot, PDFbot.
+• RAG pipelines (learning): Retrieving relevant passages before answering. Used in PDFbot.
+
+Web & Data
+----------
+I build these with help from AI coding tools, which I also use to learn what I don't know yet.
+• HTML / CSS / JS: Robot control interface, Live system feedback. Used in DalLegs.
+• TypeScript / Next.js: Real-time monitoring dashboard, Run recording and comparison. Used in Lite3 Autonomous Rescue Robot.
+• Flask: Web app backend, File uploads. Used in PDFbot.
+• SQLite: Mission logs, Observation records. Used in Lite3 Autonomous Rescue Robot.
