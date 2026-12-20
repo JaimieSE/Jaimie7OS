@@ -1,0 +1,48 @@
+import { useSettingsStore } from '../../core/settings/settingsStore';
+import { beep } from '../../core/sound';
+import { Button, Checkbox, Radio } from '../../components/ui/controls';
+import { PATTERN_IDS, PATTERN_LABELS, patternCss } from '../../themes/system7-classic/patterns';
+
+export function ControlPanels() {
+  const { settings, storage, update } = useSettingsStore();
+
+  return (
+    <div className="s7-panels">
+      <fieldset className="s7-group">
+        <legend>Desktop pattern</legend>
+        <div className="s7-patterns" role="radiogroup" aria-label="Desktop pattern">
+          {PATTERN_IDS.map((id) => (
+            <label key={id} className={`s7-pattern ${settings.desktopPattern === id ? 's7-pattern--chosen' : ''}`}>
+              <input type="radio" name="pattern" className="s7-visually-hidden" checked={settings.desktopPattern === id} onChange={() => update({ desktopPattern: id })} />
+              <span className="s7-pattern__swatch" style={{ backgroundImage: patternCss(id) }} aria-hidden="true" />
+              <span>{PATTERN_LABELS[id]}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset className="s7-group">
+        <legend>Menu blinking</legend>
+        <div className="s7-row" role="radiogroup" aria-label="Menu blinking">
+          {[0, 1, 2, 3].map((n) => (
+            <Radio key={n} name="blinks" label={n === 0 ? 'Off' : String(n)} checked={settings.menuBlinks === n} onChange={() => update({ menuBlinks: n })} />
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset className="s7-group">
+        <legend>Sound</legend>
+        <div className="s7-row">
+          <Checkbox label="Play alert sounds" checked={settings.soundEnabled} onChange={(e) => update({ soundEnabled: e.target.checked })} />
+          <Button onClick={beep} disabled={!settings.soundEnabled}>Test sound</Button>
+        </div>
+      </fieldset>
+
+      <p className="s7-panels__note" role="status">
+        {storage === 'unavailable'
+          ? "This browser won't let SEVEN OS save settings. Changes last until you close the tab."
+          : 'Changes are saved in this browser automatically.'}
+      </p>
+    </div>
+  );
+}

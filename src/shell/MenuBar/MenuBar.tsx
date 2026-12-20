@@ -1,0 +1,98 @@
+import { useEffect, useRef, useState } from 'react';
+import { registry } from '../../core/applications/registry';
+import { selectActiveWindow, useWindowStore } from '../../core/windows/windowStore';
+import { Icon } from '../../components/ui/icons';
+import { MenuList } from '../../components/ui/MenuList';
+import { useDesktopStore } from '../Desktop/desktopStore';
+import { useAlertStore } from '../Dialogs/alertStore';
+import { buildMenus, findShortcut } from './menus';
+
+function Clock() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 15_000);
+    return () => clearInterval(t);
+  }, []);
+  return <time dateTime={now.toISOString()}>{now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</time>;
+}
+
+export function MenuBar() {
+  const active = useWindowStore(selectActiveWindow);
+  const hasSelectedIcon = useDesktopStore((s) => s.selectedIcon !== null);
+  const [open, setOpen] = useState<number | null>(null);
+  const barRef = useRef<HTMLElement>(null);
+  const menus = buildMenus(active, hasSelectedIcon);
+
+  // Option-key shortcuts. Option avoids the browser's own Ctrl/Cmd shortcuts.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!e.altKey || e.ctrlKey || e.metaKey || useAlertStore.getState().alert) return;
+      const item = findShortcut(menus, e.code);
+      if (!item) return;
+      e.preventDefault();
+      item.action?.();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menus]);
+
+  useEffect(() => {
+    if (open === null) return;
+    const outside = (e: PointerEvent) => !barRef.current?.contains(e.target as Node) && setOpen(null);
+    window.addEventListener('pointerdown', outside, true);
+    return () => window.removeEventListener('pointerdown', outside, true);
+  }, [open]);
+
+  const close = () => {
+    setOpen(null);
+    (barRef.current?.querySelector(`[data-menu-index="${open}"]`) as HTMLElement | null)?.focus();
+  };
+
+  return (
+    <nav ref={barRef} className="s7-menubar" aria-label="Menu bar">
+      <ul className="s7-menubar__menus" role="menubar">
+        {menus.map((m, i) => (
+          <li key={m.id} className="s7-menubar__entry">
+            <button
+              type="button"
+              role="menuitem"
+              aria-haspopup="menu"
+              aria-expanded={open === i}
+              aria-label={m.id === 'system' ? 'System' : undefined}
+              data-menu-index={i}
+              className={`s7-menubar__title ${open === i ? 's7-menubar__title--open' : ''}`}
+              onPointerDown={(e) => {
+                e.preventDefault();
+                setOpen(open === i ? null : i);
+              }}
+              onPointerEnter={() => open !== null && setOpen(i)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
+                  e.preventDefault();
+                  setOpen(i);
+                }
+              }}
+            >
+              {m.id === 'system' ? <Icon name="seven" size={16} /> : m.label}
+            </button>
+            {open === i && (
+              <MenuList
+                key={i}
+                label={m.id === 'system' ? 'System' : m.label}
+                items={m.items}
+                onClose={close}
+                onNavigate={(dir) => setOpen((i + dir + menus.length) % menus.length)}
+              />
+            )}
+          </li>
+        ))}
+      </ul>
+      <div className="s7-menubar__status">
+        <Clock />
+        <span className="s7-menubar__app" aria-label="Active application">
+          {active ? registry.get(active.appId)?.name : 'Finder'}
+        </span>
+      </div>
+    </nav>
+  );
+}

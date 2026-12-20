@@ -1,0 +1,24 @@
+/** Original 8x8 one-bit desktop patterns. '#' is a black pixel. */
+const PATTERNS = {
+  gray: ['#.#.#.#.', '.#.#.#.#', '#.#.#.#.', '.#.#.#.#', '#.#.#.#.', '.#.#.#.#', '#.#.#.#.', '.#.#.#.#'],
+  light: ['#...#...', '........', '..#...#.', '........', '#...#...', '........', '..#...#.', '........'],
+  diagonal: ['#.......', '.#......', '..#.....', '...#....', '....#...', '.....#..', '......#.', '.......#'],
+  bricks: ['########', '#.......', '#.......', '#.......', '########', '....#...', '....#...', '....#...'],
+  weave: ['##...#..', '.##...#.', '..##...#', '#..##...', '.#..##..', '..#..##.', '...#..##', '#...#..#'],
+  plain: ['........', '........', '........', '........', '........', '........', '........', '........'],
+} as const satisfies Record<string, readonly string[]>;
+
+export type PatternId = keyof typeof PATTERNS;
+export const PATTERN_IDS = Object.keys(PATTERNS) as PatternId[];
+export const PATTERN_LABELS: Record<PatternId, string> = {
+  gray: 'Gray', light: 'Light dots', diagonal: 'Diagonal', bricks: 'Bricks', weave: 'Weave', plain: 'Plain',
+};
+
+/** CSS background value for a pattern, as an SVG data URL (allowed by the CSP's img-src data:). */
+export function patternCss(id: PatternId): string {
+  const rows = PATTERNS[id] ?? PATTERNS.gray;
+  let rects = '';
+  rows.forEach((row, y) => [...row].forEach((c, x) => { if (c === '#') rects += `<rect x='${x}' y='${y}' width='1' height='1'/>`; }));
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8' shape-rendering='crispEdges'><rect width='8' height='8' fill='white'/>${rects}</svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
