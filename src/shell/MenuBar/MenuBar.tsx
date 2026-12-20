@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { registry } from '../../core/applications/registry';
+import { useFsStore } from '../../core/filesystem/fsStore';
+import { TRASH } from '../../core/filesystem/tree';
 import { selectActiveWindow, useWindowStore } from '../../core/windows/windowStore';
 import { Icon } from '../../components/ui/icons';
 import { MenuList } from '../../components/ui/MenuList';
@@ -19,9 +21,10 @@ function Clock() {
 export function MenuBar() {
   const active = useWindowStore(selectActiveWindow);
   const hasSelectedIcon = useDesktopStore((s) => s.selectedIcon !== null);
+  const trashHasItems = useFsStore((s) => Object.values(s.tree).some((n) => n.parentId === TRASH));
   const [open, setOpen] = useState<number | null>(null);
   const barRef = useRef<HTMLElement>(null);
-  const menus = buildMenus(active, hasSelectedIcon);
+  const menus = buildMenus(active, hasSelectedIcon, trashHasItems);
 
   // Option-key shortcuts. Option avoids the browser's own Ctrl/Cmd shortcuts.
   useEffect(() => {

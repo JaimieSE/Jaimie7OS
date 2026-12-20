@@ -283,3 +283,17 @@ button, input { font: inherit; color: inherit; }
   .s7-menubar__title { padding: 0 6px; }
   .s7-menubar time { display: none; }
 }
+
+/* ---------- Finder (Phase 2) ---------- */
+.s7-finder__item[aria-selected='true'] .s7-finder__name { background: var(--s7-black); color: var(--s7-white); }
+.s7-finder__item[aria-selected='true'] .s7-icon__white { fill: var(--s7-black); }
+.s7-finder__item[aria-selected='true'] .s7-icon__black { fill: var(--s7-white); }
+.s7-finder__list tr[aria-selected='true'] { background: var(--s7-black); color: var(--s7-white); }
+.s7-finder__list tr[aria-selected='true'] .s7-icon__black { fill: var(--s7-white); }
+.s7-finder__list tr[aria-selected='true'] .s7-icon__white { fill: var(--s7-black); }
+.s7-finder__rename {
+  width: 84px; padding: 0 2px; font-size: var(--s7-small); text-align: center;
+  border: 1px solid var(--s7-black); background: var(--s7-white); color: var(--s7-black); user-select: text;
+}
+.s7-finder__list .s7-finder__rename { width: 160px; text-align: left; }
+.s7-finder { height: 100%; }

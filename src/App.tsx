@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useFsStore } from './core/filesystem/fsStore';
 import { useSettingsStore } from './core/settings/settingsStore';
 import { Icon } from './components/ui/icons';
 import { Button } from './components/ui/controls';
@@ -13,7 +14,7 @@ export function App() {
   const { phase, setPhase } = useDesktopStore();
 
   useEffect(() => {
-    useSettingsStore.getState().load().finally(() => setPhase('running'));
+    Promise.all([useSettingsStore.getState().load(), useFsStore.getState().load()]).finally(() => setPhase('running'));
   }, [setPhase]);
 
   useEffect(() => {

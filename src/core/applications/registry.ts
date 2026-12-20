@@ -19,6 +19,13 @@ export function createRegistry() {
     list(): AppManifest[] {
       return [...apps.values()];
     },
+    /** The app registered for a file name's extension, if any (manifest `fileTypes`). */
+    forFile(name: string): AppManifest | undefined {
+      const dot = name.lastIndexOf('.');
+      if (dot <= 0) return undefined;
+      const ext = name.slice(dot + 1).toLowerCase();
+      return [...apps.values()].find((a) => a.fileTypes?.includes(ext));
+    },
   };
 }
 

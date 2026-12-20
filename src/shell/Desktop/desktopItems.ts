@@ -1,14 +1,16 @@
 import type { WindowData } from '../../core/applications/types';
 import type { IconName } from '../../components/ui/icons';
 import { MENU_BAR_HEIGHT, type Size } from '../../core/windows/geometry';
+import { ROOT, TRASH } from '../../core/filesystem/tree';
 
-export interface DesktopItem { id: string; label: string; icon: IconName; appId: string; data?: WindowData }
+/** `dropFolderId`: items dragged onto this icon move into that folder. */
+export interface DesktopItem { id: string; label: string; icon: IconName; appId: string; data?: WindowData; dropFolderId?: string }
 
 export const DESKTOP_ITEMS: DesktopItem[] = [
-  { id: 'hd', label: 'Seven HD', icon: 'disk', appId: 'finder', data: { path: '/' } },
+  { id: 'hd', label: 'Seven HD', icon: 'disk', appId: 'finder', data: { folderId: ROOT }, dropFolderId: ROOT },
   { id: 'control-panels', label: 'Control Panels', icon: 'panel', appId: 'control-panels' },
   { id: 'about', label: 'About SEVEN OS', icon: 'info', appId: 'about' },
-  { id: 'trash', label: 'Trash', icon: 'trash', appId: 'finder', data: { path: '/Trash' } },
+  { id: 'trash', label: 'Trash', icon: 'trash', appId: 'finder', data: { folderId: TRASH }, dropFolderId: TRASH },
 ];
 
 export const GRID = 80;

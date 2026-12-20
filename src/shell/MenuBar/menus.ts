@@ -2,14 +2,15 @@ import { registry } from '../../core/applications/registry';
 import type { MenuItem } from '../../core/applications/types';
 import type { WindowState } from '../../core/windows/windowStore';
 import { useWindowStore } from '../../core/windows/windowStore';
-import { cleanUpDesktop, openApp, openSelectedIcon, restart, shutDown } from '../actions';
+import { ROOT } from '../../core/filesystem/tree';
+import { backUp, cleanUpDesktop, confirmEmptyTrash, openApp, openSelectedIcon, restart, restoreFromBackup, shutDown } from '../actions';
 
 export interface Menu { id: string; label: string; items: MenuItem[] }
 
 const NOT_YET = (label: string, shortcut?: string): MenuItem => ({ label, shortcut, disabled: true });
 
 /** The menu bar's contents for the current state. App menus come from the active window's manifest. */
-export function buildMenus(active: WindowState | undefined, hasSelectedIcon: boolean): Menu[] {
+export function buildMenus(active: WindowState | undefined, hasSelectedIcon: boolean, trashHasItems: boolean): Menu[] {
   const app = active && registry.get(active.appId);
   const appMenus = app && active
     ? app.menus?.({ windowId: active.id, data: active.data, setData: (p) => useWindowStore.getState().setData(active.id, p) }) ?? {}
@@ -22,8 +23,7 @@ export function buildMenus(active: WindowState | undefined, hasSelectedIcon: boo
   ];
 
   const file: MenuItem[] = [
-    { label: 'New Finder Window', shortcut: '⌥N', action: () => useWindowStore.getState().open('finder', { path: '/' }) },
-    NOT_YET('New Folder'),
+    { label: 'New Finder Window', shortcut: '⌥N', action: () => useWindowStore.getState().open('finder', { folderId: ROOT }) },
     { label: 'Open', shortcut: '⌥O', disabled: !hasSelectedIcon, action: openSelectedIcon },
     { label: 'Close Window', shortcut: '⌥W', disabled: !active, action: () => active && useWindowStore.getState().close(active.id) },
     ...(appMenus.File?.length ? ['separator' as const, ...appMenus.File] : []),
@@ -36,7 +36,10 @@ export function buildMenus(active: WindowState | undefined, hasSelectedIcon: boo
 
   const special: MenuItem[] = [
     { label: 'Clean Up Desktop', action: cleanUpDesktop },
-    NOT_YET('Empty Trash…'),
+    { label: 'Empty Trash…', disabled: !trashHasItems, action: confirmEmptyTrash },
+    'separator',
+    { label: 'Back Up…', action: backUp },
+    { label: 'Restore…', action: restoreFromBackup },
     'separator',
     { label: 'Restart…', action: restart },
     { label: 'Shut Down', action: shutDown },

@@ -1,5 +1,6 @@
 import { useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { Icon } from '../../components/ui/icons';
+import { dropIntoProps } from '../fileDrag';
 import type { DesktopItem } from './desktopItems';
 
 interface Props {
@@ -50,6 +51,7 @@ export function DesktopIcon({ item, x, y, selected, onSelect, onOpen, onDrop, on
       className={`s7-desktop-icon ${selected ? 's7-desktop-icon--selected' : ''} ${drag ? 's7-desktop-icon--dragging' : ''}`}
       style={{ left: x + (drag?.dx ?? 0), top: y + (drag?.dy ?? 0) }}
       data-icon-id={item.id}
+      {...(item.dropFolderId ? dropIntoProps(item.dropFolderId) : {})}
       onPointerDown={onPointerDown}
       onDoubleClick={onOpen}
       onFocus={onSelect}
