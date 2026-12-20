@@ -1,13 +1,13 @@
 # Architecture
 
-SEVEN OS is a single-page React app with no backend. This document describes how the code is organised (Phase 1, plus the Phase 2 filesystem and the Phase 3 apps on this branch) and how it is expected to grow.
+SEVEN OS is a single-page React app with no backend. This document describes how the code is organised (Phase 1, plus the Phase 2 filesystem, the Phase 3 apps and the Phase 4 advanced desktop on this branch) and how it is expected to grow.
 
 ## Layout of the source
 
 | Folder | Contents |
 | --- | --- |
-| `src/core/` | OS services with no UI: app registry, window manager, settings, persistence, the virtual filesystem, backup and restore, sound. |
-| `src/shell/` | The desktop UI: menu bar, desktop and icons, windows, context menu, alert dialogs, shell actions (`actions.ts`) and item drag and drop (`fileDrag.ts`). |
+| `src/core/` | OS services with no UI: app registry, window manager (with snapping and desktops), settings, persistence, the virtual filesystem and Undo, the clipboard, notifications, backup and restore, sound. |
+| `src/shell/` | The desktop UI: menu bar, desktop and icons, windows, context menu, alert dialogs, notifications, shell actions (`actions.ts`), the Edit menu (`editActions.ts`) and item drag and drop (`fileDrag.ts`). Shell components import their own CSS files (for example `Window/snap.css`, `Notifications/notifications.css`). |
 | `src/apps/` | One folder per app: component, manifest, pure logic, tests and the app's own CSS file. `src/apps/index.ts` lists every app. |
 | `src/components/ui/` | Shared controls (`Button`, `Checkbox`, `Radio`), `MenuList` and the pixel-art `Icon` set. |
 | `src/themes/system7-classic/` | The only theme: `theme.css` (custom properties, shared styles, and the Finder, Control Panels and About styles) and the desktop patterns. |
@@ -92,7 +92,7 @@ The virtual filesystem lives in `src/core/filesystem/` and never refers to files
 | App | Folder | Opens | Notes |
 | --- | --- | --- | --- |
 | Finder | `Finder/` | folders | Browses and changes the filesystem (Phase 2). |
-| Control Panels, About | `ControlPanels/`, `About/` | | Phase 1. |
+| Control Panels, About | `ControlPanels/`, `About/` | | Phase 1; Control Panels gained icon size and clock options in Phase 4. |
 | Text Editor | `TextEditor/` | `txt` | `textEditor.ts`: `editorState`, `readText`, `saveDocument`, `confirmRevert`. |
 | Calculator | `Calculator/` | | `calculator.ts`: a pure reducer over key presses, no `eval`. Single instance. |
 | Image Viewer | `ImageViewer/` | `png`, `jpg`, `jpeg`, `gif`, `webp` | `viewerState.ts`: window data and `fileProblem`. View > Actual Size or Fit in Window. |
@@ -151,7 +151,7 @@ An app reports unsaved work through `hasUnsavedChanges(data)` in its manifest (T
 - **Text field** (an `input` of a text type or a `textarea`, not read-only, in the active window). Choosing from a menu moves focus into the menu bar, so the last focused field is remembered until focus goes anywhere else. Cut and Copy take the selection (not from password fields), Paste inserts clipboard text, Clear deletes the selection. Changes use `setRangeText` plus a bubbling `input` event, so React's `onChange` sees them like typing; `maxLength` is respected. Undo is disabled ("Can't Undo") and left to the browser. Finder's rename field closes when it loses focus, so there the Edit menu can't be used with the mouse (its shortcuts are also not passed on while renaming).
 - **Finder window.** Copy and Cut put the selected item on the clipboard as items. Paste into the window's folder moves cut items (a name clash shows the usual alert, and the clipboard is then emptied) or copies copied items with `useFsStore.copy(id, toParentId)`. That runs the pure `planCopy` (folders copied with everything in them, new ids, a numbered name such as "notes 2.txt" if taken; Seven HD, the Trash, pasting into the Trash and copying a folder into itself are refused) and writes the new items and their copied bytes in one transaction. Clear stays disabled. Window data and clipboard ids are untrusted, so every id is checked against the tree before use.
 
-`src/core/filesystem/undoStore.ts` keeps the last 20 Finder changes made in this session as inverse steps (`rename`, `move` back with the old name, or `trash` for something the change made). Finder records them through `undoable.rename`, `move` (drag and drop, including onto the Trash), `trash`, `restore` (Put Away) and `createFolder`; Paste records its own entry. The menu shows "Undo Rename", "Undo Move to Trash" and so on, or "Can't Undo". Undo of New Folder or a pasted copy moves the new item to the Trash rather than deleting it. Each step records what the item should look like now; if it is gone or has changed since (for example through the Terminal), Undo shows an alert and drops the entry. Steps run only through the store's own validated actions. Empty Trash and Restore… clear the stack (Restore… clears the clipboard too). The Terminal's changes are not undoable.
+`src/core/filesystem/undoStore.ts` keeps the last 20 Finder changes made in this session as inverse steps (`rename`, `move` back with the old name, or `trash` for something the change made). Finder records them through `undoable.rename`, `move` (drag and drop, including onto the Trash), `trash`, `restore` (Put Away) and `createFolder`; Paste records its own entry. The menu shows "Undo Rename", "Undo Move to Trash" and so on, or "Can't Undo". Undo of New Folder or a pasted copy moves the new item to the Trash rather than deleting it. Each step records what the item should look like now; if it is gone or has changed since (for example through the Terminal), Undo shows an alert and drops the entry. Steps run only through the filesystem's own validated plans (`planRename`, `planMove`, `planTrash`). Empty Trash and Restore… clear the stack (Restore… clears the clipboard too). The Terminal's changes are not undoable.
 
 ### Terminal
 
@@ -169,7 +169,7 @@ There is no global event bus. Parts communicate through Zustand stores (window, 
 
 ## Shell
 
-- **Menu bar** (`src/shell/MenuBar/`): `buildMenus` produces the SEVEN, File, Edit, View and Special menus from the active window and desktop selection. An app's `menus(ctx)` result is appended to File and replaces View. Items not yet implemented are shown disabled. Shortcuts are Option (Alt) plus a letter, matched by `findShortcut` on the physical key (`KeyA` to `KeyZ`, so digits can't be shortcuts), so they do not clash with the browser's Ctrl and Cmd shortcuts. In a text field, an Option key that types a character other than its plain letter (as on a Mac, or a dead key for accents) runs only the active app's own shortcuts (`typesCharacter`, `appMenusOf`): Option still types special characters, while Text Editor's Save ⌥S still works. No shortcut runs while an alert is open. The right side shows the current desktop ("Desktop 2", a polite live region), the clock and the active application. The Special menu's window and desktop items are built in `desktopMenu.ts`.
+- **Menu bar** (`src/shell/MenuBar/`): `buildMenus` produces the SEVEN, File, Edit, View and Special menus from the active window and desktop selection. An app's `menus(ctx)` result is appended to File and replaces View. Items not yet implemented are shown disabled. Shortcuts are Option (Alt) plus a letter (the letters in use are listed in [DEVELOPMENT.md](DEVELOPMENT.md#add-menu-items)), matched by `findShortcut` on the physical key (`KeyA` to `KeyZ`, so digits can't be shortcuts), so they do not clash with the browser's Ctrl and Cmd shortcuts. In a text field, an Option key that types a character other than its plain letter (as on a Mac, or a dead key for accents) runs only the active app's own shortcuts (`typesCharacter`, `appMenusOf`): Option still types special characters, while Text Editor's Save ⌥S still works. No shortcut runs while an alert is open. The right side shows the current desktop ("Desktop 2", a polite live region), the clock and the active application. The clock follows the `showClock`, `clockFormat` and `showSeconds` settings through `formatClock` (`clock.ts`), a fixed "3:07 PM" or "15:07" format in local time, not the locale's; with seconds it ticks every second, otherwise every 15 seconds. The Edit menu is rebuilt when a shortcut is pressed (`withCurrentEdit`), because focus, selection and the clipboard change without a re-render; its shortcuts are shell shortcuts, so they stand aside in a text field where Option types a character. The Special menu's window and desktop items are built in `desktopMenu.ts`.
 - **Desktop** (`src/shell/Desktop/`): the fixed desktop items (Seven HD, Control Panels, About SEVEN OS, Trash), grid snapping and saved icon positions. Items with a `dropFolderId` (Seven HD and Trash) accept dragged items and move them into that folder.
 - **Window** (`src/shell/Window/Window.tsx`): title bar, close and zoom boxes, dragging and resizing. It renders the app's component inside. The close box goes through `requestClose`.
 - **Dialogs** (`src/shell/Dialogs/`): one modal alert at a time through `showAlert`. The alert's message is its accessible name and its detail the accessible description. Escape presses a button labelled Cancel; with no Cancel button a one-button alert is dismissed, and otherwise Escape does nothing, so it can never choose a destructive button. `attempt(action)` runs an action and shows any failure as an alert: an `FsError` message as written, anything else as "Something went wrong, so nothing was changed."
@@ -178,7 +178,7 @@ There is no global event bus. Parts communicate through Zustand stores (window, 
 
 ## Theme architecture
 
-The theme is selected by the `data-theme` attribute on `<html>`. `src/themes/system7-classic/theme.css` defines colours, font, text sizes and bar heights as CSS custom properties under `[data-theme='system7-classic']`; the component rules use those properties. Desktop patterns are 8x8 one-bit bitmaps in `patterns.ts`, drawn as SVG data URLs. The icon size setting picks 32px or 16px icons for the desktop and Finder's icon view; desktop icon grid spacing comes from `ICON_METRICS` in `src/shell/Desktop/desktopItems.ts`, so dragging, snapping and Clean Up follow the chosen size.
+The theme is selected by the `data-theme` attribute on `<html>`. `src/themes/system7-classic/theme.css` defines colours, font, text sizes and bar heights as CSS custom properties under `[data-theme='system7-classic']`; the component rules use those properties. Desktop patterns are 14 8x8 one-bit bitmaps in `patterns.ts`, drawn as SVG data URLs. The icon size setting picks 32px or 16px icons for the desktop and Finder's icon view; desktop icon grid spacing comes from `ICON_METRICS` in `src/shell/Desktop/desktopItems.ts`, so dragging, snapping and Clean Up follow the chosen size.
 
 Only `system7-classic` exists. `validateSettings` always returns it, whatever is stored. Future themes are listed in [ROADMAP.md](ROADMAP.md) (Phase 6); see [DEVELOPMENT.md](DEVELOPMENT.md#add-a-future-theme) for how one would be added.
 
@@ -189,7 +189,8 @@ The font is Pixelify Sans (SIL Open Font License), bundled through @fontsource. 
 - An app lives in `src/apps/<Name>/` and is described by its manifest.
 - An app keeps per-window state in its window `data`, not in module-level variables.
 - An app adds menu items only through `menus(ctx)`, and only to File and View.
-- The window manager and shell must not contain app-specific logic, with two current exceptions in the shell: File > New Finder Window and the desktop items, both of which open Finder.
+- The window manager and shell must not contain app-specific logic, with these current exceptions in the shell: File > New Finder Window and the desktop items open Finder, File > Find… opens Find, and the Edit menu (`editActions.ts`) knows Finder's window data (`folderId`, `selected`) to cut, copy and paste items.
+- Two apps use another app's or the shell's code: Find opens results with Finder's `openItem`, and Keyboard Shortcuts builds its list from the shell's `buildMenus` and `appMenusOf`.
 - Known coupling: the shell now depends on the filesystem store for Special > Empty Trash…, Back Up… and Restore…, the Seven HD and Trash drop targets, and drag and drop in Finder windows. This is OS-level, not app-specific, but it means shell changes can affect the filesystem.
 - Apps run in the same JavaScript context as the OS. The registry is an organisational boundary, not a security sandbox (see [SECURITY.md](../SECURITY.md)).
 

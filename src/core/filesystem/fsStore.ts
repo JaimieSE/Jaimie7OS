@@ -3,7 +3,7 @@ import { db } from '../persistence/db';
 import { detectFormat, formatSize, MAX_IMPORT_BYTES } from './content';
 import {
   applyChange, FsError, planAddFile, planCopy, planCreateFolder, planEmptyTrash, planMove, planRename, planRestore, planTrash, planWriteFile,
-  seedTree, validateTree, type Change, type Tree,
+  seedTree, validateTree, type Change, type FsNode, type Tree,
 } from './tree';
 
 const WELCOME = `Welcome to SEVEN OS.
@@ -32,6 +32,8 @@ interface FsStore {
   emptyTrash: () => Promise<void>;
   /** Copies an item (a folder with everything in it) into a folder. Returns the copy's id. */
   copy: (id: string, toParentId: string) => Promise<string>;
+  /** Plans several changes against the latest tree, one after another, and commits them as one. If any plan throws, nothing changes. */
+  batch: (plans: ((tree: Tree, now: number) => Change)[]) => Promise<void>;
   addFile: (parentId: string, name: string, bytes: Uint8Array<ArrayBuffer>) => Promise<string>;
   /** Replaces a file's contents. The format is detected again from the new bytes. */
   writeFile: (id: string, bytes: Uint8Array<ArrayBuffer>) => Promise<void>;
@@ -122,6 +124,21 @@ export const useFsStore = create<FsStore>()((set, get) => {
     trash: (id) => run((t, now) => planTrash(t, id, now)),
     restore: (id) => run((t, now) => planRestore(t, id, now)),
     emptyTrash: () => run((t) => planEmptyTrash(t)),
+
+    batch: (plans) =>
+      exclusive(async () => {
+        const now = Date.now();
+        let tree = get().tree;
+        const put = new Map<string, FsNode>();
+        const remove = new Set<string>();
+        for (const plan of plans) {
+          const change = plan(tree, now);
+          tree = applyChange(tree, change);
+          change.remove.forEach((id) => { put.delete(id); remove.add(id); });
+          change.put.forEach((n) => { remove.delete(n.id); put.set(n.id, n); });
+        }
+        await commit({ put: [...put.values()], remove: [...remove] });
+      }),
 
     copy: (id, toParentId) =>
       exclusive(async () => {

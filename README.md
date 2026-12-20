@@ -2,7 +2,7 @@
 
 SEVEN OS is a desktop environment that runs in a web browser, inspired by the look and feel of Macintosh System 7. It is local-first: everything it stores stays in your browser, and it makes no network calls of its own.
 
-The version in `package.json` is still 0.1.0. Phase 1, the desktop foundation, is done. Phase 2, the virtual filesystem, and Phase 3, the apps, are implemented on this branch but not yet released.
+The version in `package.json` is still 0.1.0. Phase 1, the desktop foundation, is done. Phase 2 (the virtual filesystem), Phase 3 (the apps) and Phase 4 (the advanced desktop) are implemented on this branch but not yet released.
 
 ## Features
 
@@ -11,7 +11,7 @@ Phase 1 includes:
 - A black-and-white System 7-style desktop with a menu bar, clock, desktop icons and a Trash.
 - Draggable, resizable windows with close and zoom boxes, stacking order and focus.
 - Desktop icons that snap to a grid and remember their positions. Special > Clean Up Desktop resets them.
-- Control Panels for the desktop pattern, icon size, menu bar clock, menu blinking and alert sound.
+- Control Panels for the desktop pattern, menu blinking and alert sound.
 - About SEVEN OS.
 - Restart and Shut Down, alert dialogs and a desktop context menu.
 - Keyboard shortcuts using Option (Alt) plus a letter, for example Option+W to close a window.
@@ -35,6 +35,16 @@ Phase 3 adds five apps, opened from the SEVEN menu. Text Editor, Image Viewer an
 - Music Player: plays MP3, WAV, Ogg and FLAC files, with play, pause, stop, position and volume.
 
 Restart and Shut Down warn when a document has unsaved changes.
+
+Phase 4 adds:
+
+- An Edit menu: Cut, Copy and Paste (Option+X, C, V) work in text fields and on Finder items, so files and folders can be copied or moved by pasting. Undo (Option+Z) reverses recent Finder changes such as Rename, Move to Trash and Paste.
+- Window snapping: window edges line up with the screen and other windows, and dragging to the left or right edge (or Special > Snap Window Left or Right) fills that half of the screen.
+- Four desktops, chosen from the Special menu, each with its own windows.
+- Find (File > Find…, Option+G): finds items by name and text documents by what they say.
+- Short notifications in the corner, for example when a backup is saved. They stay inside SEVEN OS; the browser's notifications are never used.
+- A Keyboard Shortcuts window, in the SEVEN menu, listing every shortcut.
+- More in Control Panels: large or small icons, menu bar clock options (show or hide, 12- or 24-hour, seconds) and 14 desktop patterns.
 
 There are no accounts, analytics, telemetry or backend.
 
@@ -75,7 +85,7 @@ Before running `npm run e2e` for the first time you may need to install a browse
 1. Desktop foundation (v0.1.0, done).
 2. Virtual filesystem in IndexedDB, Finder file operations, Trash, import, export and backup (implemented on this branch).
 3. Apps: text editor, calculator, image viewer, a terminal limited to the virtual filesystem, music player (implemented on this branch).
-4. Advanced desktop: shortcuts, window snapping, multiple desktops, search, notifications, clipboard.
+4. Advanced desktop: shortcuts, window snapping, multiple desktops, search, notifications, clipboard (implemented on this branch).
 5. Creative apps: paint, code editor, photo editor.
 6. Experimental: further themes, desktop pets, dynamic wallpaper.
 

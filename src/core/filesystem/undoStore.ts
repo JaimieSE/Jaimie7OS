@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { useFsStore } from './fsStore';
-import { FsError, isInside, TRASH, type Tree } from './tree';
+import { FsError, isInside, planMove, planRename, planTrash, TRASH, type Tree } from './tree';
 
 /**
  * Undo for Finder changes made in this session. Each entry holds the steps that reverse one change.
@@ -66,16 +66,21 @@ export async function undoLast(): Promise<void> {
   const entry = useUndoStore.getState().entries.at(-1);
   if (!entry) return;
   useUndoStore.setState((s) => ({ entries: s.entries.slice(0, -1) }));
-  const fs = useFsStore.getState();
-  for (const step of entry.steps) {
-    const problem = stepProblem(fs.tree, step);
-    if (problem) throw new FsError(`"${entry.label}" can't be undone. ${problem}`);
-  }
-  for (const step of [...entry.steps].reverse()) {
-    if (step.op === 'rename') await fs.rename(step.id, step.name);
-    else if (step.op === 'move') await fs.move(step.id, step.toId, step.name);
-    else await fs.trash(step.id);
-  }
+  // Every step is checked against the tree inside the same queued batch that applies it, so nothing can change in between.
+  const check = (tree: Tree) => {
+    for (const step of entry.steps) {
+      const problem = stepProblem(tree, step);
+      if (problem) throw new FsError(`"${entry.label}" can't be undone. ${problem}`);
+    }
+    return { put: [], remove: [] };
+  };
+  await useFsStore.getState().batch([
+    check,
+    ...[...entry.steps].reverse().map((step) => (tree: Tree, now: number) =>
+      step.op === 'rename' ? planRename(tree, step.id, step.name, now)
+        : step.op === 'move' ? planMove(tree, step.id, step.toId, now, step.name)
+        : planTrash(tree, step.id, now)),
+  ]);
 }
 
 const tree = () => useFsStore.getState().tree;

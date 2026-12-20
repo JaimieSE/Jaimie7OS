@@ -119,7 +119,7 @@ menus: ({ data, setData }) => ({
 
 A `MenuItem` is `'separator'` or `{ label, shortcut?, disabled?, checked?, action? }`.
 
-Shortcuts are Option (Alt) plus a letter, written as `'⌥'` followed by the uppercase letter, for example `shortcut: '⌥S'`. Do not use Ctrl or Cmd shortcuts; browsers reserve many of them. Only letters work: the shell matches the physical keys A to Z, so digits and other keys can't be shortcuts. Check that the letter is not already used:
+Shortcuts are Option (Alt) plus a letter, written as `'⌥'` followed by the uppercase letter, for example `shortcut: '⌥S'`. Do not use Ctrl or Cmd shortcuts; browsers reserve many of them. Only letters work: the shell matches the physical keys A to Z, so digits and other keys can't be shortcuts. These letters are taken:
 
 - Shell File menu: New Finder Window ⌥N, Open ⌥O, Close Window ⌥W, Find… ⌥G.
 - Edit menu: Undo ⌥Z, Cut ⌥X, Copy ⌥C, Paste ⌥V (Clear has no shortcut).
@@ -127,15 +127,28 @@ Shortcuts are Option (Alt) plus a letter, written as `'⌥'` followed by the upp
 - Text Editor: Save ⌥S.
 - Special menu: Snap Window Left and Right, Move Window to Desktop and Desktop 1 to 4 have no shortcut.
 
-`src/shell/MenuBar/shortcuts.test.ts` builds the menus with every app active and fails on a clash, a shortcut that isn't ⌥ plus a capital letter, or one its key can't reach; if an app's menus change with its state, add representative window data there and to `SAMPLE_DATA` in `src/apps/Shortcuts/shortcutList.ts`, which the Keyboard Shortcuts window lists from. Open Item has no shortcut; Return opens the selected item. Only enabled items respond to their shortcut. While focus is in a text field and Option types a special character (as on a Mac), only the active app's own shortcuts run, so an app's shortcuts take that letter away from typing in its own fields.
+An app may not reuse a letter that works everywhere (File and Edit), and its letters must not clash with each other. Don't rely on this list alone: run `src/shell/MenuBar/shortcuts.test.ts`, which is the real check. It builds the menus with every app active and fails on a clash, a shortcut that isn't ⌥ plus a capital letter, or one its key can't reach; if an app's menus change with its state, add representative window data there and to `SAMPLE_DATA` in `src/apps/Shortcuts/shortcutList.ts`, which the Keyboard Shortcuts window lists from. Open Item has no shortcut; Return opens the selected item. Only enabled items respond to their shortcut. While focus is in a text field and Option types a special character (as on a Mac), only the active app's own shortcuts run, so an app's shortcuts take that letter away from typing in its own fields.
 
 System menus themselves are built in `src/shell/MenuBar/menus.ts`. Features that are planned but not built are shown as disabled items.
+
+## Finder changes, the clipboard and Undo
+
+- Make Finder changes through `undoable` in `src/core/filesystem/undoStore.ts` (`rename`, `move`, `trash`, `restore`, `createFolder`), not the filesystem store directly, so Edit > Undo can reverse them. A new kind of change needs an `UndoStep` that runs only through the filesystem's own `plan…` functions and records what the item should look like afterwards (`expectName`, `expectParent`), so `stepProblem` can refuse an undo that no longer fits.
+- The Edit menu is built in `src/shell/editActions.ts`. It works on any text field (`input` of a text type or `textarea`) in the active window without app code, so an app gets Cut, Copy and Paste by using native fields.
+- The SEVEN OS clipboard (`useClipboardStore`) is in memory only. Write to the system clipboard only through `copyTextToSystem`, only while handling a user action (a menu choice or shortcut), and only text. Never read the system clipboard.
+- Clipboard item ids and window data are untrusted: check every id against the tree before use, as `pasteItems` does.
+
+## Windows, snapping and desktops
+
+- Each `WindowState` has a `desktop` (1 to 4). `open` puts new windows on `currentDesktop`; only that desktop's windows are rendered, and `selectActiveWindow` looks only at them. Check numbers from anywhere untrusted with `validDesktop`.
+- Change window rectangles only through store actions (`move`, `resize`, `snap`, `switchDesktop`, `moveToDesktop`), which all go through `clampRect`. Snapping logic is pure in `src/core/windows/snap.ts`.
+- `closeAll` closes windows on every desktop; `unsavedWindows` checks every desktop.
 
 ## Alerts
 
 Use `showAlert({ message, detail, buttons })` from `src/shell/Dialogs/alertStore.ts`. Keep the message short; put consequences in `detail`, which is read out as the alert's description. Escape presses the button labelled exactly "Cancel"; a one-button alert is dismissed; otherwise Escape does nothing. So give every alert that confirms something destructive a "Cancel" button, and make Cancel the default (`isDefault: true`) when the other choice loses work.
 
-For news that needs no answer ("Backup saved."), use `notify({ message, detail? })` from `src/core/notifications/notificationStore.ts` instead. It shows a small notice top right that leaves after about 5 seconds. Never use the browser's Notification API.
+For news that needs no answer ("Backup saved."), use `notify({ message, detail? })` from `src/core/notifications/notificationStore.ts` instead. It shows a small notice top right that leaves after about 5 seconds; text is flattened to one line and capped. Never use the browser's Notification API or ask for notification permission; `src/shell/Notifications/Notifications.test.tsx` fails if any source file does.
 
 ## Add UI components
 
@@ -143,7 +156,7 @@ For news that needs no answer ("Backup saved."), use `notify({ message, detail? 
 - Use native elements (`button`, `input`, `label`, `fieldset`) so keyboard use and screen readers work. Add `aria-label` where there is no visible text.
 - Render user and stored content as text. `dangerouslySetInnerHTML`, `innerHTML`, `eval` and `new Function` are banned by ESLint.
 - New icons go in the `ICONS` table in `src/components/ui/icons.tsx` as 16 rows of 16 characters: `#` black, `.` white, space transparent. Draw them yourself; do not copy Apple artwork.
-- Style with the theme's custom properties, not hard-coded colours. Shared component styles go in `theme.css`; app-only styles go in the app's own CSS file.
+- Style with the theme's custom properties, not hard-coded colours. Shared component styles go in `theme.css`; app-only styles go in the app's own CSS file, and a new shell component imports its own CSS file too (for example `src/shell/Notifications/notifications.css`).
 
 ## Extend OS services
 
@@ -176,7 +189,7 @@ Only `system7-classic` exists. To add another (for example the Phase 6 themes):
 ## Tests
 
 - Unit and component tests sit next to the code as `*.test.ts` or `*.test.tsx` under `src/`. They run in jsdom with `fake-indexeddb` available; the setup file is `src/test-setup.ts`.
-- Test pure functions directly (`geometry`, `path`, `resolve`, `settings`, the filesystem `plan…` functions, `validateTree`, `detectFormat`, `parseBackup`, and app modules such as `calculator.ts`, `commands.ts` and `textEditor.ts`) and stores through their actions (`windowStore`, `settingsStore`, `useFsStore`, `registry`).
+- Test pure functions directly (`geometry`, `snap`, `path`, `resolve`, `settings`, `clock`, the filesystem `plan…` functions including `planCopy`, `validateTree`, `detectFormat`, `parseBackup`, and app modules such as `calculator.ts`, `commands.ts`, `textEditor.ts` and `search.ts`) and stores through their actions (`windowStore`, `settingsStore`, `useFsStore`, `useClipboardStore`, `useUndoStore`, `useNotificationStore`, `registry`).
 - Component tests use React Testing Library. Query by role and accessible name rather than class names.
 - End-to-end tests go in `tests/e2e/` and run against a production build served by `vite preview` with the production Content-Security-Policy, at 1280x800.
 - Every new app needs at least: a manifest registration test, a component test for its main interaction, and an end-to-end test that opens it from the menu bar or desktop.

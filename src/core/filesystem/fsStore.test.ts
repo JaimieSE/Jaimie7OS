@@ -1,6 +1,6 @@
 import { db } from '../persistence/db';
 import { exclusive, replaceEverything, useFsStore } from './fsStore';
-import { children, FsError, ROOT, TRASH, type FsNode } from './tree';
+import { children, FsError, planMove, planRename, ROOT, TRASH, type FsNode } from './tree';
 
 const fs = () => useFsStore.getState();
 const byName = (name: string) => Object.values(fs().tree).find((n) => n.name === name)!;
@@ -277,5 +277,34 @@ describe('filesystem store: writeFile', () => {
     await expect(fs().writeFile(welcome.id, text('Lost'))).rejects.toThrow(FsError);
     expect(node(welcome.id).size).toBe(welcome.size);
     expect(decode(await fs().readFile(welcome.id))).toBe(before);
+  });
+});
+
+describe('filesystem store: batch', () => {
+  it('applies several plans in order as one change', async () => {
+    await fs().load();
+    const docs = byName('Documents');
+    const sys = byName('System Folder');
+    await fs().batch([
+      (t, now) => planRename(t, docs.id, 'Letters', now),
+      (t, now) => planMove(t, docs.id, sys.id, now),
+    ]);
+    expect(node(docs.id)).toMatchObject({ name: 'Letters', parentId: sys.id });
+    await freshLoad();
+    expect(node(docs.id)).toMatchObject({ name: 'Letters', parentId: sys.id });
+  });
+
+  it('changes nothing, in memory or on disk, if any plan fails', async () => {
+    await fs().load();
+    const docs = byName('Documents');
+    const before = await storedNodes();
+    await expect(
+      fs().batch([
+        (t, now) => planRename(t, docs.id, 'Letters', now),
+        (t, now) => planRename(t, docs.id, '..', now),
+      ]),
+    ).rejects.toThrow(FsError);
+    expect(node(docs.id).name).toBe('Documents');
+    expect(await storedNodes()).toEqual(before);
   });
 });

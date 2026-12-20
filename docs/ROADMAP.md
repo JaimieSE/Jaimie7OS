@@ -71,18 +71,42 @@ Not done in Phase 3:
 - The multi-tab caveat from Phase 2 still applies: two tabs can overwrite each other's files.
 - PWA and offline support are still pending (see below).
 
-## Phase 4: advanced desktop
+## Phase 4: advanced desktop (implemented on this branch, not yet released)
 
-Scope: keyboard shortcuts across apps, window snapping, multiple desktops, search across the filesystem, notifications, clipboard (Edit menu Cut, Copy, Paste, Undo), further customisation (icon sizes, menu bar options, more patterns).
+Scope (all implemented):
 
-Acceptance criteria:
+- Edit menu: Undo ⌥Z, Cut ⌥X, Copy ⌥C, Paste ⌥V and Clear, acting on the focused text field or on Finder items. An in-memory SEVEN OS clipboard (`src/core/clipboard/`); Finder Copy and Paste duplicate items (`planCopy`, `useFsStore.copy`), Cut and Paste move them.
+- Undo for Finder changes (`src/core/filesystem/undoStore.ts`): Rename, Move, Move to Trash, Put Away, New Folder and Paste, up to 20 steps per session.
+- Window snapping (`src/core/windows/snap.ts`): edges snap to the screen and to neighbouring windows while dragging; dragging to the left or right edge, or Special > Snap Window Left / Right, fills that half.
+- Four desktops (`desktops.ts`, `currentDesktop` and each window's `desktop` in the window store): Special > Desktop 1 to 4 and Move Window to Desktop, with the current desktop shown in the menu bar.
+- Find (File > Find…, ⌥G): searches names and the contents of text documents, optionally including the Trash.
+- In-app notifications (`notify()`) for Back Up…, Empty Trash, Import… and Text Editor saves.
+- A Keyboard Shortcuts window that lists every shortcut, generated from the menus.
+- Customisation in Control Panels: icon size (large or small, for the desktop and Finder's icon view), menu bar clock (show or hide, 12- or 24-hour, seconds), and 14 desktop patterns.
 
-- Shortcuts stay on Option plus a letter, have no conflicts, and are listed in a help window.
-- Snapping and desktop switching never place a window where its title bar cannot be reached.
-- Search runs locally and covers file names and plain-text contents.
-- Notifications are in-app only; no browser notification permission is requested without a user action.
-- Clipboard works between SEVEN OS apps; use of the system clipboard needs a user gesture and is text-only.
-- All new settings are validated like the existing ones.
+Acceptance criteria (met):
+
+- Shortcuts stay on Option plus a letter, have no conflicts, and are listed in a help window: `src/shell/MenuBar/shortcuts.test.ts` builds the menus with every app active and fails on a clash, a shortcut that isn't ⌥ plus a capital letter, one its key can't reach, a shortcut missing from the Keyboard Shortcuts list, or an app reusing a letter that works everywhere. The Keyboard Shortcuts window (SEVEN menu) is built from the same menus.
+- Snapping and desktop switching never place a window where its title bar cannot be reached: every snapped rectangle goes through `clampRect`, and switching to a desktop or moving a window to one re-clamps its windows. Unit tests in `snap.test.ts` and `windowStore.test.ts`, and `tests/e2e/desktops.spec.ts`, check this.
+- Search runs locally and covers file names and plain-text contents: `searchTree` reads only through the filesystem store, matches names and the contents of files detected as text (strict UTF-8), and is capped at 20 MB of text and 200 results.
+- Notifications are in-app only: `notify()` shows a notice in the page. The browser Notification API is never used and no permission is requested; a component test scans the source for it and an e2e test checks no permission is granted.
+- Clipboard works between SEVEN OS apps (text copied in one window pastes into any text field in another). The system clipboard is only written, as text, with `navigator.clipboard.writeText`, from a menu choice or shortcut; it is never read, so there is no permission prompt.
+- All new settings (`iconSize`, `clockFormat`, `showSeconds`, `showClock`, the new patterns) are checked by `validateSettings` and fall back to defaults, like the existing ones; window `desktop` numbers are checked by `validDesktop`.
+
+Not done in Phase 4:
+
+- Undo covers only Finder changes. Typing is undone with the browser's own Undo (Ctrl+Z or Cmd+Z); the Edit menu shows "Can't Undo" in a text field. Terminal changes aren't undoable, and Undo is in memory only. There is no Redo.
+- The Edit menu's shortcuts don't run in a text field when Option types a character there (as on a Mac, or a dead key); the Edit menu itself still works.
+- Finder's inline rename field can't use the Edit menu with the mouse, because opening a menu ends the rename, and shortcuts aren't passed on while renaming.
+- Finder has a single selection, so Cut, Copy and Paste act on one item at a time. Clear is always disabled in Finder.
+- "Move Window to Desktop" always goes to the next desktop (wrapping from 4 to 1); there is no choice of desktop, and desktops have no shortcuts (digits can't be shortcuts). The current desktop isn't kept across a reload, as windows aren't.
+- Only left and right halves snap; there are no quarters or top-half snapping.
+- Icon positions aren't converted between icon sizes; switching size keeps the saved positions, clamped to the screen. Clean Up Desktop lays them out again.
+- The menu bar clock uses a fixed format ("3:07 PM" or "15:07"), not the locale's.
+- Find searches only text documents' contents, not other formats, and stops at 20 MB of text and 200 results. Its tree helpers (`isInside` and friends, used across Finder and the Edit menu too) assume the tree has no cycles; `validateTree` guarantees that for everything loaded or restored, and Find's own walk also skips repeats.
+- Notifications are in memory only; there is no notification history.
+- The multi-tab caveat from Phase 2 still applies.
+- PWA and offline support are still pending (see below).
 
 ## Phase 5: creative apps
 

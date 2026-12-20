@@ -17,15 +17,18 @@ Follow `CLAUDE.md` for the rules. This skill is a working checklist; `docs/` has
 
 - `src/core/`: services with no app-specific code.
   - `applications/registry.ts`, `types.ts`: build-time registry of `AppManifest`s.
-  - `windows/windowStore.ts`: open, close, closeAll, focus, move, resize, toggleZoom, setData, fitAll. `windows/geometry.ts`: `clampRect`.
+  - `windows/windowStore.ts`: open, close, closeAll, focus, move, resize, toggleZoom, setData, fitAll, snap, switchDesktop, moveToDesktop; `currentDesktop`. `windows/geometry.ts`: `clampRect`. `windows/snap.ts`: pure snapping. `windows/desktops.ts`: `validDesktop`, `nextDesktop`.
   - `settings/settings.ts` (`validateSettings`), `settings/settingsStore.ts` (load, update, `storage` status).
   - `persistence/db.ts`: Dexie database `seven-os` (version 2): `kv` (`readValue` / `writeValue`), `nodes`, `contents`.
   - `filesystem/`: `tree.ts` (pure plans, `validateTree`), `fsStore.ts` (`useFsStore`, `writeFile`, in-memory `revisions`), `content.ts` (`detectFormat`, `IMAGE_FORMATS`, `AUDIO_FORMATS`, `FORMAT_MIME`), `hostFiles.ts` (`pickFiles`, `downloadBytes`), `path.ts` (`parsePath`, `isValidName`), `resolve.ts` (Terminal paths).
+  - `filesystem/undoStore.ts`: `undoable` Finder actions and the Undo stack.
+  - `clipboard/clipboardStore.ts`: in-memory clipboard, `copyTextToSystem`.
+  - `notifications/notificationStore.ts`: `notify()`.
   - `backup.ts`: Back Up and Restore (`parseBackup`, `restoreBackup`).
   - `sound.ts`: generated alert beep.
-- `src/shell/`: MenuBar (`menus.ts` builds menus, `findShortcut`, `typesCharacter`), Desktop, Window, ContextMenu, Dialogs (`showAlert`, `attempt`), `actions.ts` (`requestClose`, `unsavedWindows`), `fileDrag.ts`.
+- `src/shell/`: MenuBar (`menus.ts` builds menus, `findShortcut`, `typesCharacter`; `desktopMenu.ts`; `clock.ts`), Desktop, Window, ContextMenu, Dialogs (`showAlert`, `attempt`), Notifications, `actions.ts` (`requestClose`, `unsavedWindows`), `editActions.ts` (Edit menu), `fileDrag.ts`.
 - `src/hooks/`: `useViewport`, `useFileUrl` (blob URLs for images and sounds).
-- `src/apps/<Name>/`: component, `manifest.ts`, a pure logic module, tests and its own CSS file; listed in `APPS` in `src/apps/index.ts`. Apps: Finder, Control Panels, About, Text Editor, Calculator, Image Viewer, Terminal, Music Player.
+- `src/apps/<Name>/`: component, `manifest.ts`, a pure logic module, tests and its own CSS file; listed in `APPS` in `src/apps/index.ts`. Apps: Finder, Control Panels, About, Text Editor, Calculator, Image Viewer, Terminal, Music Player, Find, Keyboard Shortcuts.
 - `src/components/ui/`: `Button`, `Checkbox`, `Radio`, `MenuList`, `Icon`.
 - `src/themes/system7-classic/`: `theme.css`, `patterns.ts`.
 - Communication is through typed Zustand stores. No event bus.
@@ -36,7 +39,7 @@ Follow `CLAUDE.md` for the rules. This skill is a working checklist; `docs/` has
 - 1px black borders, square windows with striped active title bars, close box left, zoom box right, grow box bottom right.
 - Pixelify Sans only. Hard 1px drop shadows and dither patterns are fine; no soft gradients, blurred shadows, colour, rounded cards or SaaS styling.
 - Icons: 16x16 strings in `icons.tsx` (`#` black, `.` white, space transparent), drawn originally. No Apple assets, names or logos; the disk is "Seven HD".
-- CSS classes use the `s7-` prefix with BEM-style `__element` and `--modifier`. App styles go in the app's own CSS file imported by its component; `theme.css` is for custom properties and shared styles.
+- CSS classes use the `s7-` prefix with BEM-style `__element` and `--modifier`. App and shell component styles go in the component's own CSS file, imported by it; `theme.css` is for custom properties and shared styles.
 - Copy is short and plain, in the System 7 voice. Menu items that open a dialog end with an ellipsis.
 
 ## App conventions
@@ -45,9 +48,9 @@ Follow `CLAUDE.md` for the rules. This skill is a working checklist; `docs/` has
 - The component receives `AppContext`: `windowId`, `data`, `setData`.
 - Keep per-window state in `data` via `setData`. Values in `data` are `unknown`: check types before use.
 - Menu items only through `menus(ctx)`: `File` items are appended, `View` items replace the defaults.
-- Shortcuts are `'⌥' + uppercase letter` (Option/Alt); digits can't be shortcuts. Taken: N, O, W (shell), Z, X, C, V (Edit), F, R, T, Y, I, E (Finder), S (Text Editor Save). In a text field, an Option key that types a special character runs only the active app's shortcuts.
+- Shortcuts are `'⌥' + uppercase letter` (Option/Alt); digits can't be shortcuts. Taken: N, O, W, G (shell File), Z, X, C, V (Edit), F, R, T, Y, I, E (Finder), S (Text Editor Save). Run `src/shell/MenuBar/shortcuts.test.ts` for clashes; it is the real check. In a text field, an Option key that types a special character runs only the active app's shortcuts.
 - If closing a window can lose work, implement `hasUnsavedChanges(data)`; the close box, Close Window, Restart and Shut Down then ask.
-- Use `showAlert` for messages; it plays the beep and respects the sound setting. Escape presses only a button labelled "Cancel" (or dismisses a one-button alert), so give destructive confirmations a Cancel button.
+- Use `notify()` for news that needs no answer; never the browser Notification API. Use `showAlert` for messages that need an answer; it plays the beep and respects the sound setting. Escape presses only a button labelled "Cancel" (or dismisses a one-button alert), so give destructive confirmations a Cancel button.
 - No app-specific logic in `src/core/`.
 
 ## Window conventions
@@ -55,17 +58,20 @@ Follow `CLAUDE.md` for the rules. This skill is a working checklist; `docs/` has
 - Open windows only with `useWindowStore.getState().open(appId, data)`; it returns `null` for unknown apps.
 - Every rectangle change goes through the store, which applies `clampRect` (title bar below the menu bar, at least 40px on screen, size within min and viewport).
 - The active window is the one with the highest `z` (`selectActiveWindow`).
-- Single-instance apps focus their existing window instead of opening another.
+- Single-instance apps focus their existing window instead of opening another (switching to its desktop).
+- `WindowState` has a `desktop` (1 to 4); windows open on `currentDesktop` and only that desktop's windows show. Untrusted numbers go through `validDesktop`.
 
 ## Filesystem interfaces
 
-- Phase 3 (apps) is implemented on this branch and is the current phase. The filesystem is in IndexedDB.
+- Phase 4 (advanced desktop) is implemented on this branch and is the current phase. The filesystem is in IndexedDB.
 - Add an operation as a pure `plan…` function in `tree.ts` (returns a `Change` or throws `FsError`) plus a `useFsStore` method that commits it; test both.
 - Each change is one transaction, serialized with `exclusive()`; `tree` updates only after the write succeeds. With `status: 'unavailable'` it works in memory and leaves stored data alone.
 - Items are addressed by id. Names go through `checkName` (unique per folder, ignoring case). Paths, where used, go through `parsePath`.
 - Apps open files by declaring `fileTypes`; they get `{ fileId }` in window data, check the node's detected `format` (never the extension), and read text with `readFile(id)` or images and sounds with `useFileUrl(fileId, formats)`. Save with `writeFile` or `addFile`. Treat bytes as untrusted.
 - Terminal: own tokenizer, command allowlist, paths through `resolvePath`; `rm` moves to the Trash.
 - Host files are touched only through `pickFiles` and `downloadBytes`, on a user action.
+- Finder changes go through `undoable` so Edit > Undo can reverse them. Copies go through `planCopy` / `useFsStore.copy`.
+- The clipboard is in memory; the system clipboard is only written, as text, through `copyTextToSystem` on a user gesture, and never read.
 
 ## Testing
 
