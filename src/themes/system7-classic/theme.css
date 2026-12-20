@@ -109,6 +109,9 @@ button, input { font: inherit; color: inherit; }
 .s7-desktop-icon--selected .s7-icon__white { fill: var(--s7-black); }
 .s7-desktop-icon--selected .s7-icon__black { fill: var(--s7-white); }
 .s7-desktop-icon--dragging { opacity: 0.6; z-index: 99999; }
+/* Small icons: 16px, matching ICON_METRICS.small in desktopItems.ts. */
+.s7-desktop-icon--small { width: 64px; gap: 1px; }
+.s7-desktop-icon--small .s7-desktop-icon__label { max-width: 64px; }
 
 .s7-icon { display: block; image-rendering: pixelated; }
 .s7-icon__white { fill: var(--s7-white); }
@@ -247,6 +250,8 @@ button, input { font: inherit; color: inherit; }
   width: 84px; display: flex; flex-direction: column; align-items: center; gap: 2px;
   padding: 2px; border: 0; background: none; cursor: default;
 }
+.s7-finder__icons--small { gap: 4px; padding: 8px; }
+.s7-finder__icons--small .s7-finder__item { width: 64px; gap: 1px; }
 .s7-finder__name { padding: 0 2px; font-size: var(--s7-small); text-align: center; }
 .s7-finder__item:focus .s7-finder__name { background: var(--s7-black); color: var(--s7-white); }
 .s7-finder__item:focus .s7-icon__white { fill: var(--s7-black); }
@@ -262,11 +267,12 @@ button, input { font: inherit; color: inherit; }
 
 /* ---------- Control Panels ---------- */
 .s7-panels { padding: 10px 12px; }
-.s7-patterns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.s7-patterns { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .s7-pattern { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: var(--s7-small); cursor: default; }
 .s7-pattern__swatch { width: 48px; height: 32px; border: 1px solid var(--s7-black); image-rendering: pixelated; }
 .s7-pattern--chosen .s7-pattern__swatch { outline: 2px solid var(--s7-black); outline-offset: 2px; }
 .s7-pattern:has(:focus-visible) .s7-pattern__swatch { outline: 1px dotted var(--s7-black); outline-offset: 5px; }
+.s7-group .s7-row + .s7-row { margin-top: 6px; }
 .s7-panels__note { margin: 4px 0 0; font-size: var(--s7-small); }
 
 /* ---------- About ---------- */

@@ -22,6 +22,26 @@ export function ControlPanels() {
       </fieldset>
 
       <fieldset className="s7-group">
+        <legend>Icon size</legend>
+        <div className="s7-row" role="radiogroup" aria-label="Icon size">
+          <Radio name="icon-size" label="Large" checked={settings.iconSize === 'large'} onChange={() => update({ iconSize: 'large' })} />
+          <Radio name="icon-size" label="Small" checked={settings.iconSize === 'small'} onChange={() => update({ iconSize: 'small' })} />
+        </div>
+      </fieldset>
+
+      <fieldset className="s7-group">
+        <legend>Menu bar clock</legend>
+        <div className="s7-row">
+          <Checkbox label="Show clock" checked={settings.showClock} onChange={(e) => update({ showClock: e.target.checked })} />
+          <Checkbox label="Show seconds" checked={settings.showSeconds} disabled={!settings.showClock} onChange={(e) => update({ showSeconds: e.target.checked })} />
+        </div>
+        <div className="s7-row" role="radiogroup" aria-label="Clock format">
+          <Radio name="clock-format" label="12-hour" checked={settings.clockFormat === '12h'} disabled={!settings.showClock} onChange={() => update({ clockFormat: '12h' })} />
+          <Radio name="clock-format" label="24-hour" checked={settings.clockFormat === '24h'} disabled={!settings.showClock} onChange={() => update({ clockFormat: '24h' })} />
+        </div>
+      </fieldset>
+
+      <fieldset className="s7-group">
         <legend>Menu blinking</legend>
         <div className="s7-row" role="radiogroup" aria-label="Menu blinking">
           {[0, 1, 2, 3].map((n) => (

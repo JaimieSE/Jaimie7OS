@@ -1,7 +1,10 @@
 import { registry } from '../core/applications/registry';
 import type { MenuItem } from '../core/applications/types';
 import { makeBackup, MAX_BACKUP_BYTES, parseBackup, restoreBackup } from '../core/backup';
+import { useClipboardStore } from '../core/clipboard/clipboardStore';
 import { useFsStore } from '../core/filesystem/fsStore';
+import { notify } from '../core/notifications/notificationStore';
+import { useUndoStore } from '../core/filesystem/undoStore';
 import { downloadBytes, pickFiles } from '../core/filesystem/hostFiles';
 import { children, FsError, TRASH } from '../core/filesystem/tree';
 import { useSettingsStore } from '../core/settings/settingsStore';
@@ -101,13 +104,21 @@ export function confirmEmptyTrash() {
   showAlert({
     message: `The Trash contains ${count} ${count === 1 ? 'item' : 'items'}. Remove ${count === 1 ? 'it' : 'them'} permanently?`,
     detail: "This can't be undone.",
-    buttons: [{ label: 'Cancel' }, { label: 'Empty Trash', isDefault: true, action: () => void attempt(() => useFsStore.getState().emptyTrash()) }],
+    buttons: [{ label: 'Cancel' }, { label: 'Empty Trash', isDefault: true, action: () => void attempt(async () => {
+      await useFsStore.getState().emptyTrash();
+      useUndoStore.getState().clear();
+      notify({ message: 'The Trash has been emptied.' });
+    }) }],
   });
 }
 
 /** Special > Back Up…: every file, folder and setting as one file on the host computer. */
 export const backUp = () =>
-  attempt(async () => downloadBytes(`SEVEN OS backup ${new Date().toISOString().slice(0, 10)}.json`, await makeBackup()));
+  attempt(async () => {
+    const name = `SEVEN OS backup ${new Date().toISOString().slice(0, 10)}.json`;
+    downloadBytes(name, await makeBackup());
+    notify({ message: 'Backup saved.', detail: name });
+  });
 
 /** Special > Restore…: checks the whole backup first, then asks before replacing anything. */
 export const restoreFromBackup = () =>
@@ -128,6 +139,8 @@ export const restoreFromBackup = () =>
           action: () =>
             void attempt(async () => {
               await restoreBackup(backup);
+              useUndoStore.getState().clear();
+              useClipboardStore.getState().clear();
               useWindowStore.getState().closeAll();
               showAlert({ message: 'The backup was restored.', buttons: [{ label: 'OK', isDefault: true }] });
             }),

@@ -5,13 +5,23 @@ const PATTERNS = {
   diagonal: ['#.......', '.#......', '..#.....', '...#....', '....#...', '.....#..', '......#.', '.......#'],
   bricks: ['########', '#.......', '#.......', '#.......', '########', '....#...', '....#...', '....#...'],
   weave: ['##...#..', '.##...#.', '..##...#', '#..##...', '.#..##..', '..#..##.', '...#..##', '#...#..#'],
+  dark: ['.###.###', '########', '###.###.', '########', '.###.###', '########', '###.###.', '########'],
+  checks: ['####....', '####....', '####....', '####....', '....####', '....####', '....####', '....####'],
+  spots: ['........', '.##.....', '.##.....', '........', '........', '.....##.', '.....##.', '........'],
+  waves: ['##......', '..#....#', '...#..#.', '....##..', '........', '........', '........', '........'],
+  grid: ['########', '#.......', '#.......', '#.......', '#.......', '#.......', '#.......', '#.......'],
+  lines: ['########', '........', '........', '........', '########', '........', '........', '........'],
+  lattice: ['#......#', '.#....#.', '..#..#..', '...##...', '...##...', '..#..#..', '.#....#.', '#......#'],
+  confetti: ['#.......', '.....#..', '..#.....', '.......#', '...#....', '......#.', '.#......', '....#...'],
   plain: ['........', '........', '........', '........', '........', '........', '........', '........'],
 } as const satisfies Record<string, readonly string[]>;
 
 export type PatternId = keyof typeof PATTERNS;
 export const PATTERN_IDS = Object.keys(PATTERNS) as PatternId[];
 export const PATTERN_LABELS: Record<PatternId, string> = {
-  gray: 'Gray', light: 'Light dots', diagonal: 'Diagonal', bricks: 'Bricks', weave: 'Weave', plain: 'Plain',
+  gray: 'Gray', light: 'Light dots', diagonal: 'Diagonal', bricks: 'Bricks', weave: 'Weave',
+  dark: 'Dark', checks: 'Checks', spots: 'Spots', waves: 'Waves', grid: 'Grid', lines: 'Lines', lattice: 'Lattice', confetti: 'Confetti',
+  plain: 'Plain',
 };
 
 /** CSS background value for a pattern, as an SVG data URL (allowed by the CSP's img-src data:). */

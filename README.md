@@ -11,7 +11,7 @@ Phase 1 includes:
 - A black-and-white System 7-style desktop with a menu bar, clock, desktop icons and a Trash.
 - Draggable, resizable windows with close and zoom boxes, stacking order and focus.
 - Desktop icons that snap to a grid and remember their positions. Special > Clean Up Desktop resets them.
-- Control Panels for the desktop pattern, menu blinking and alert sound.
+- Control Panels for the desktop pattern, icon size, menu bar clock, menu blinking and alert sound.
 - About SEVEN OS.
 - Restart and Shut Down, alert dialogs and a desktop context menu.
 - Keyboard shortcuts using Option (Alt) plus a letter, for example Option+W to close a window.

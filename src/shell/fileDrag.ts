@@ -1,5 +1,5 @@
 import type { DragEvent } from 'react';
-import { useFsStore } from '../core/filesystem/fsStore';
+import { undoable } from '../core/filesystem/undoStore';
 import { attempt } from './Dialogs/alertStore';
 
 /** The drag data type for SEVEN OS items, so drops from outside the browser are ignored. */
@@ -28,7 +28,7 @@ export function dropIntoProps(folderId: string) {
       if (!id) return;
       e.preventDefault();
       e.stopPropagation();
-      if (id !== folderId) void attempt(() => useFsStore.getState().move(id, folderId));
+      if (id !== folderId) void attempt(() => undoable.move(id, folderId));
     },
   };
 }

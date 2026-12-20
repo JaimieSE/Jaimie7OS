@@ -13,8 +13,10 @@ export function Desktop() {
   const vp = useViewport();
   const pattern = useSettingsStore((s) => s.settings.desktopPattern);
   const positions = useSettingsStore((s) => s.settings.iconPositions);
+  const iconSize = useSettingsStore((s) => s.settings.iconSize);
   const update = useSettingsStore((s) => s.update);
   const windows = useWindowStore((s) => s.windows);
+  const currentDesktop = useWindowStore((s) => s.currentDesktop);
   const activeId = useWindowStore((s) => selectActiveWindow(s)?.id);
   const { selectedIcon, select, openContextMenu } = useDesktopStore();
 
@@ -33,22 +35,23 @@ export function Desktop() {
       }}
     >
       {DESKTOP_ITEMS.map((item) => {
-        const pos = clampIcon(positions[item.id] ?? defaultPosition(item.id, vp), vp);
+        const pos = clampIcon(positions[item.id] ?? defaultPosition(item.id, vp, iconSize), vp, iconSize);
         return (
           <DesktopIcon
             key={item.id}
             item={item}
+            size={iconSize}
             x={pos.x}
             y={pos.y}
             selected={selectedIcon === item.id}
             onSelect={() => select(item.id)}
             onOpen={() => openItem(item)}
-            onDrop={(x, y) => update({ iconPositions: { ...positions, [item.id]: snapPosition({ x, y }, vp) } })}
+            onDrop={(x, y) => update({ iconPositions: { ...positions, [item.id]: snapPosition({ x, y }, vp, iconSize) } })}
             onContextMenu={(x, y) => openContextMenu(x, y, [{ label: 'Open', action: () => openItem(item) }])}
           />
         );
       })}
-      {windows.map((w) => (
+      {windows.filter((w) => w.desktop === currentDesktop).map((w) => (
         <Window key={w.id} win={w} active={w.id === activeId} />
       ))}
     </main>

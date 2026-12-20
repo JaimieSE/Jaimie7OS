@@ -23,3 +23,45 @@ describe('validateSettings', () => {
     expect(s.iconPositions).toEqual({ hd: { x: 10, y: 20 } });
   });
 });
+
+describe('validateSettings: customisation fields', () => {
+  const HOSTILE = [undefined, null, NaN, Infinity, -Infinity, 0, 1, 1e308, -1, '', 'yes', 'true', 'LARGE', ' small', '<b>', [], ['small'], {}, { valueOf: () => 'small' }, new String('small'), JSON.parse('{"__proto__":"small"}')];
+
+  it('keeps valid values', () => {
+    const s = validateSettings({ iconSize: 'small', clockFormat: '24h', showSeconds: true, showClock: false });
+    expect(s).toEqual({ ...DEFAULT_SETTINGS, iconSize: 'small', clockFormat: '24h', showSeconds: true, showClock: false });
+    expect(validateSettings({ iconSize: 'large', clockFormat: '12h', showSeconds: false, showClock: true })).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it.each(HOSTILE)('falls back per field for %s', (bad) => {
+    const s = validateSettings({ iconSize: bad, clockFormat: bad, showSeconds: bad, showClock: bad, desktopPattern: 'waves' });
+    expect(s).toEqual({ ...DEFAULT_SETTINGS, desktopPattern: 'waves' });
+  });
+
+  it('rejects inherited names and look-alikes', () => {
+    for (const v of ['__proto__', 'constructor', 'toString', 'hasOwnProperty', '12H', '24', 'medium', 'huge'])
+      expect(validateSettings({ iconSize: v, clockFormat: v, desktopPattern: v })).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it('ignores a hostile __proto__ key on the settings object', () => {
+    const raw = JSON.parse('{"__proto__": {"iconSize": "small", "showClock": false}, "clockFormat": "24h"}');
+    const s = validateSettings(raw);
+    expect(s).toEqual({ ...DEFAULT_SETTINGS, clockFormat: '24h' });
+    expect(Object.getPrototypeOf(s)).toBe(Object.prototype);
+    expect(({} as Record<string, unknown>).iconSize).toBeUndefined();
+  });
+
+  it('keeps a valid field when its neighbours are invalid', () => {
+    expect(validateSettings({ iconSize: 'small', clockFormat: 24, showSeconds: 1, showClock: 'no' })).toEqual({ ...DEFAULT_SETTINGS, iconSize: 'small' });
+  });
+
+  it('loads settings saved before these fields existed with the defaults', () => {
+    const old = { theme: 'system7-classic', desktopPattern: 'bricks', menuBlinks: 2, soundEnabled: false, iconPositions: { hd: { x: 8, y: 28 } } };
+    expect(validateSettings(old)).toEqual({ ...DEFAULT_SETTINGS, ...old });
+  });
+
+  it('accepts every new desktop pattern', () => {
+    for (const id of ['dark', 'checks', 'spots', 'waves', 'grid', 'lines', 'lattice', 'confetti'])
+      expect(validateSettings({ desktopPattern: id }).desktopPattern).toBe(id);
+  });
+});

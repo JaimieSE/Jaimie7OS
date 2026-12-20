@@ -1,6 +1,7 @@
 import type { AppManifest, MenuItem } from '../../core/applications/types';
 import { useFsStore } from '../../core/filesystem/fsStore';
 import { isInside, TRASH } from '../../core/filesystem/tree';
+import { undoable } from '../../core/filesystem/undoStore';
 import { attempt } from '../../shell/Dialogs/alertStore';
 import { Finder, finderState } from './Finder';
 import { exportItem, importInto, newFolder, openItem } from './finderActions';
@@ -24,8 +25,8 @@ export const finderManifest: AppManifest = {
       { label: 'Open Item', disabled: !item, action: () => item && openItem(item, view) },
       { label: 'Rename', shortcut: '⌥R', disabled: !item, action: () => item && setData({ renaming: item.id }) },
       folderId === TRASH
-        ? { label: 'Put Away', shortcut: '⌥Y', disabled: !item, action: () => item && void attempt(() => fs.restore(item.id)) }
-        : { label: 'Move to Trash', shortcut: '⌥T', disabled: !item || inTrash, action: () => item && void attempt(() => fs.trash(item.id)) },
+        ? { label: 'Put Away', shortcut: '⌥Y', disabled: !item, action: () => item && void attempt(() => undoable.restore(item.id)) }
+        : { label: 'Move to Trash', shortcut: '⌥T', disabled: !item || inTrash, action: () => item && void attempt(() => undoable.trash(item.id)) },
       'separator',
       { label: 'Import…', shortcut: '⌥I', disabled: inTrash, action: () => void importInto(folderId) },
       { label: 'Export…', shortcut: '⌥E', disabled: item?.kind !== 'file', action: () => item && void exportItem(item) },

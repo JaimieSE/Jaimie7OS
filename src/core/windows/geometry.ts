@@ -10,11 +10,14 @@ export interface Size { width: number; height: number }
 export function clampRect(r: Rect, min: Size, viewport: Size): Rect {
   // On screens smaller than an app's minimum, the screen wins so the window stays usable.
   const maxW = viewport.width;
-  const maxH = viewport.height - MENU_BAR_HEIGHT;
+  const maxH = Math.max(0, viewport.height - MENU_BAR_HEIGHT);
   const width = Math.round(Math.min(Math.max(r.width, min.width), maxW));
   const height = Math.round(Math.min(Math.max(r.height, min.height), maxH));
-  const x = Math.round(Math.min(Math.max(r.x, MIN_VISIBLE - width), viewport.width - MIN_VISIBLE));
-  const y = Math.round(Math.min(Math.max(r.y, MENU_BAR_HEIGHT), viewport.height - TITLE_BAR_HEIGHT));
+  // A window narrower than MIN_VISIBLE (only on a tiny screen) must stay wholly on screen.
+  const visible = Math.min(MIN_VISIBLE, width);
+  const x = Math.round(Math.min(Math.max(r.x, visible - width), viewport.width - visible));
+  // On a screen too short for both limits, staying below the menu bar wins.
+  const y = Math.round(Math.max(Math.min(r.y, viewport.height - TITLE_BAR_HEIGHT), MENU_BAR_HEIGHT));
   return { x, y, width, height };
 }
 

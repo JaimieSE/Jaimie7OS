@@ -120,6 +120,23 @@ describe('backup', () => {
     raw.settings = { desktopPattern: '"><script>', menuBlinks: 99 };
     expect(parseBackup(JSON.stringify(raw)).settings).toEqual(DEFAULT_SETTINGS);
   });
+
+  it('restores a backup made before the customisation settings existed, with their defaults', async () => {
+    await populated();
+    const raw = JSON.parse(await makeBackup());
+    raw.settings = { theme: 'system7-classic', desktopPattern: 'plain', menuBlinks: 3, soundEnabled: false, iconPositions: {} };
+    await resetAll();
+    await fs().load();
+    await restoreBackup(parseBackup(JSON.stringify(raw)));
+    expect(useSettingsStore.getState().settings).toEqual({ ...SETTINGS, iconSize: 'large', clockFormat: '12h', showSeconds: false, showClock: true });
+  });
+
+  it('round-trips the customisation settings', async () => {
+    await populated();
+    const custom: Settings = { ...SETTINGS, desktopPattern: 'confetti', iconSize: 'small', clockFormat: '24h', showSeconds: true, showClock: false };
+    useSettingsStore.setState({ settings: custom });
+    expect(parseBackup(await makeBackup()).settings).toEqual(custom);
+  });
 });
 
 describe('parseBackup rejects malformed input', () => {

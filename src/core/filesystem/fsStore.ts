@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { db } from '../persistence/db';
 import { detectFormat, formatSize, MAX_IMPORT_BYTES } from './content';
 import {
-  applyChange, FsError, planAddFile, planCreateFolder, planEmptyTrash, planMove, planRename, planRestore, planTrash, planWriteFile,
+  applyChange, FsError, planAddFile, planCopy, planCreateFolder, planEmptyTrash, planMove, planRename, planRestore, planTrash, planWriteFile,
   seedTree, validateTree, type Change, type Tree,
 } from './tree';
 
@@ -30,6 +30,8 @@ interface FsStore {
   trash: (id: string) => Promise<void>;
   restore: (id: string) => Promise<void>;
   emptyTrash: () => Promise<void>;
+  /** Copies an item (a folder with everything in it) into a folder. Returns the copy's id. */
+  copy: (id: string, toParentId: string) => Promise<string>;
   addFile: (parentId: string, name: string, bytes: Uint8Array<ArrayBuffer>) => Promise<string>;
   /** Replaces a file's contents. The format is detected again from the new bytes. */
   writeFile: (id: string, bytes: Uint8Array<ArrayBuffer>) => Promise<void>;
@@ -120,6 +122,16 @@ export const useFsStore = create<FsStore>()((set, get) => {
     trash: (id) => run((t, now) => planTrash(t, id, now)),
     restore: (id) => run((t, now) => planRestore(t, id, now)),
     emptyTrash: () => run((t) => planEmptyTrash(t)),
+
+    copy: (id, toParentId) =>
+      exclusive(async () => {
+        const plan = planCopy(get().tree, id, toParentId, newId, Date.now());
+        // readFile checks each file's bytes against its recorded size, so damaged contents are never copied.
+        const contents: [string, Uint8Array<ArrayBuffer>][] = [];
+        for (const [to, from] of plan.contentsFrom) contents.push([to, await get().readFile(from)]);
+        await commit(plan, contents);
+        return plan.rootId;
+      }),
 
     addFile: (parentId, name, bytes) =>
       exclusive(async () => {

@@ -1,6 +1,7 @@
 import type { WindowData } from '../../core/applications/types';
 import { formatSize, MAX_IMPORT_BYTES } from '../../core/filesystem/content';
 import { useFsStore } from '../../core/filesystem/fsStore';
+import { notify } from '../../core/notifications/notificationStore';
 import { children, FsError, isInside, MAX_NAME, ROOT, TRASH } from '../../core/filesystem/tree';
 import { useWindowStore } from '../../core/windows/windowStore';
 import { attempt, showAlert } from '../../shell/Dialogs/alertStore';
@@ -98,6 +99,7 @@ export async function saveDocument(windowId: string): Promise<void> {
     if (savedId === undefined || !now) return;
     const name = useFsStore.getState().tree[savedId]?.name ?? title;
     useWindowStore.getState().setData(windowId, { fileId: savedId, title: name, dirty: editorState(now.data).text !== text });
+    notify({ message: `"${name}" was saved.` });
   } finally {
     saving.delete(windowId);
   }

@@ -1,6 +1,8 @@
 import { registry } from '../../core/applications/registry';
 import { MAX_IMPORT_BYTES, formatSize } from '../../core/filesystem/content';
 import { useFsStore } from '../../core/filesystem/fsStore';
+import { notify } from '../../core/notifications/notificationStore';
+import { undoable } from '../../core/filesystem/undoStore';
 import { downloadBytes, pickFiles } from '../../core/filesystem/hostFiles';
 import { FsError, type FsNode } from '../../core/filesystem/tree';
 import { useWindowStore } from '../../core/windows/windowStore';
@@ -26,13 +28,14 @@ export function openItem(node: FsNode, view: unknown) {
   });
 }
 
-export const newFolder = (parentId: string) => attempt(() => fs().createFolder(parentId));
+export const newFolder = (parentId: string) => attempt(() => undoable.createFolder(parentId));
 
 /** File > Import…: copies files the user picks into a folder, after checking size and name. */
 export const importInto = (folderId: string) =>
   attempt(async () => {
     const files = await pickFiles({ multiple: true });
     const problems: string[] = [];
+    let imported = 0;
     for (const file of files) {
       if (file.size > MAX_IMPORT_BYTES) {
         problems.push(`"${file.name}" is ${formatSize(file.size)}; the limit is ${formatSize(MAX_IMPORT_BYTES)}.`);
@@ -40,11 +43,13 @@ export const importInto = (folderId: string) =>
       }
       try {
         await fs().addFile(folderId, file.name, new Uint8Array(await file.arrayBuffer()));
+        imported++;
       } catch (err) {
         if (!(err instanceof FsError)) throw err;
         problems.push(`"${file.name}": ${err.message}`);
       }
     }
+    if (imported) notify({ message: `${imported} ${imported === 1 ? 'item' : 'items'} imported.`, detail: `Into "${fs().tree[folderId]?.name ?? 'Seven HD'}".` });
     if (problems.length) {
       showAlert({ message: `${problems.length} ${problems.length === 1 ? 'file' : 'files'} couldn't be imported.`, detail: problems.join(' '), buttons: [{ label: 'OK', isDefault: true }] });
     }

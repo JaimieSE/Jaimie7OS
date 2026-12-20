@@ -171,6 +171,60 @@ export function planRestore(tree: Tree, id: string, now: number): Change {
   return { put: [{ ...outOfTrash(node), parentId: to, name: uniqueName(tree, to, node.name, id), modified: now }], remove: [] };
 }
 
+/** A copy plan: the new items, the id of the top copy, and which file each copied file's bytes come from. */
+export interface CopyPlan extends Change { rootId: string; contentsFrom: [newId: string, fromId: string][] }
+
+/**
+ * Copies an item into a folder: folders with everything in them, files with their contents.
+ * The copy is numbered if the name is taken ("notes 2.txt"). Items keep their names inside a copied folder.
+ */
+export function planCopy(tree: Tree, id: string, toParentId: string, newId: () => string, now: number): CopyPlan {
+  if (id === ROOT || id === TRASH) throw new FsError(`${id === ROOT ? 'Seven HD' : 'The Trash'} can't be copied.`);
+  const source = get(tree, id);
+  folder(tree, toParentId);
+  if (isInside(tree, toParentId, TRASH)) throw new FsError('Items can\'t be pasted into the Trash.');
+  if (isInside(tree, toParentId, id)) throw new FsError(`"${source.name}" can't be copied into itself.`);
+
+  const put: FsNode[] = [];
+  const contentsFrom: [string, string][] = [];
+  const used = new Set<string>();
+  const freshId = () => {
+    const fresh = newId();
+    if (tree[fresh] || used.has(fresh)) throw new FsError('Something went wrong, so nothing was copied.');
+    used.add(fresh);
+    return fresh;
+  };
+  const copyOne = (node: FsNode, parentId: string, name: string): string => {
+    const copy: FsNode = { ...outOfTrash(node), id: freshId(), parentId, name, created: now, modified: now };
+    put.push(copy);
+    if (node.kind === 'file') contentsFrom.push([copy.id, node.id]);
+    return copy.id;
+  };
+
+  const byParent = new Map<string, FsNode[]>();
+  for (const n of Object.values(tree)) {
+    if (n.parentId === null) continue;
+    const list = byParent.get(n.parentId);
+    if (list) list.push(n);
+    else byParent.set(n.parentId, [n]);
+  }
+
+  const rootId = copyOne(source, toParentId, uniqueName(tree, toParentId, source.name));
+  // Breadth-first through the folder. `seen` guards against a malformed tree with a loop.
+  const seen = new Set<string>([id]);
+  const queue: [from: string, to: string][] = source.kind === 'folder' ? [[id, rootId]] : [];
+  for (let next = queue.shift(); next; next = queue.shift()) {
+    const [from, to] = next;
+    for (const child of byParent.get(from) ?? []) {
+      if (seen.has(child.id)) continue;
+      seen.add(child.id);
+      const copied = copyOne(child, to, child.name);
+      if (child.kind === 'folder') queue.push([child.id, copied]);
+    }
+  }
+  return { put, remove: [], rootId, contentsFrom };
+}
+
 export function planEmptyTrash(tree: Tree): Change {
   return { put: [], remove: Object.keys(tree).filter((id) => id !== TRASH && isInside(tree, id, TRASH)) };
 }

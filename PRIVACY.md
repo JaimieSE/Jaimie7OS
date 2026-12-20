@@ -10,7 +10,7 @@ SEVEN OS stores data in your browser's IndexedDB, in a database named `seven-os`
 - Files and folders (table `nodes`): each item's name, kind, size, detected format, the folder it is in, creation and modification dates, and for items in the Trash the folder they came from.
 - File contents (table `contents`): the bytes of every file you import or save in Text Editor, including files in the Trash until you empty it.
 
-Text Editor saves documents into the same `nodes` and `contents` tables; nothing else is added. Text you haven't saved, open windows and the Terminal's current folder, output and command history are kept only in memory and are gone when you close the window or the tab.
+Text Editor saves documents into the same `nodes` and `contents` tables; nothing else is added. Text you haven't saved, open windows, the Terminal's current folder, output and command history, the Edit menu's clipboard and the list of changes Undo can reverse are kept only in memory and are gone when you close the window or the tab. Text you Cut or Copy with the Edit menu is also put on your computer's clipboard, where other programs can read it; SEVEN OS never reads your computer's clipboard.
 
 A fresh disk starts with a System Folder, a Documents folder and a welcome note.
 

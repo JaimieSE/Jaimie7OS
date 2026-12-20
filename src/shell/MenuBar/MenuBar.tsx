@@ -2,24 +2,33 @@ import { useEffect, useRef, useState } from 'react';
 import { registry } from '../../core/applications/registry';
 import { useFsStore } from '../../core/filesystem/fsStore';
 import { TRASH } from '../../core/filesystem/tree';
+import type { ClockFormat } from '../../core/settings/settings';
+import { useSettingsStore } from '../../core/settings/settingsStore';
 import { selectActiveWindow, useWindowStore } from '../../core/windows/windowStore';
 import { Icon } from '../../components/ui/icons';
 import { MenuList } from '../../components/ui/MenuList';
 import { useDesktopStore } from '../Desktop/desktopStore';
 import { useAlertStore } from '../Dialogs/alertStore';
-import { buildMenus, appMenusOf, findShortcut, typesCharacter } from './menus';
+import { formatClock } from './clock';
+import { buildMenus, appMenusOf, findShortcut, typesCharacter, withCurrentEdit } from './menus';
 
 function Clock() {
+  const { showClock, clockFormat, showSeconds } = useSettingsStore((s) => s.settings);
+  return showClock ? <Ticker format={clockFormat} seconds={showSeconds} /> : null;
+}
+
+function Ticker({ format, seconds }: { format: ClockFormat; seconds: boolean }) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), 15_000);
+    const t = setInterval(() => setNow(new Date()), seconds ? 1000 : 15_000);
     return () => clearInterval(t);
-  }, []);
-  return <time dateTime={now.toISOString()}>{now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</time>;
+  }, [seconds]);
+  return <time dateTime={now.toISOString()}>{formatClock(now, format, seconds)}</time>;
 }
 
 export function MenuBar() {
   const active = useWindowStore(selectActiveWindow);
+  const desktop = useWindowStore((s) => s.currentDesktop);
   const hasSelectedIcon = useDesktopStore((s) => s.selectedIcon !== null);
   const trashHasItems = useFsStore((s) => Object.values(s.tree).some((n) => n.parentId === TRASH));
   const [open, setOpen] = useState<number | null>(null);
@@ -30,7 +39,7 @@ export function MenuBar() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!e.altKey || e.ctrlKey || e.metaKey || useAlertStore.getState().alert) return;
-      const item = findShortcut(typesCharacter(e) ? appMenusOf(active) : menus, e.code);
+      const item = findShortcut(typesCharacter(e) ? appMenusOf(active) : withCurrentEdit(menus, active), e.code);
       if (!item) return;
       e.preventDefault();
       item.action?.();
@@ -91,6 +100,9 @@ export function MenuBar() {
         ))}
       </ul>
       <div className="s7-menubar__status">
+        <span className="s7-menubar__desktop" role="status" aria-live="polite">
+          Desktop {desktop}
+        </span>
         <Clock />
         <span className="s7-menubar__app" aria-label="Active application">
           {active ? registry.get(active.appId)?.name : 'Finder'}

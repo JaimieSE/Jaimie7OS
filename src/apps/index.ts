@@ -7,6 +7,8 @@ import { calculatorManifest } from './Calculator/manifest';
 import { imageViewerManifest } from './ImageViewer/manifest';
 import { terminalManifest } from './Terminal/manifest';
 import { musicPlayerManifest } from './MusicPlayer/manifest';
+import { findManifest } from './Find/manifest';
+import { shortcutsManifest } from './Shortcuts/manifest';
 
 /** Every app in SEVEN OS. To add one, import its manifest and add it here (docs/DEVELOPMENT.md). */
 export const APPS = [
@@ -18,6 +20,8 @@ export const APPS = [
   imageViewerManifest,
   terminalManifest,
   musicPlayerManifest,
+  findManifest,
+  shortcutsManifest,
 ];
 
 export function registerApps() {

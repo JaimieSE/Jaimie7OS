@@ -24,6 +24,27 @@ describe('settings store', () => {
     expect(useSettingsStore.getState().settings).toEqual(DEFAULT_SETTINGS);
   });
 
+  it('loads settings saved by an older version, filling new fields with defaults', async () => {
+    await db.writeValue('settings', { theme: 'system7-classic', desktopPattern: 'bricks', menuBlinks: 2, soundEnabled: false, iconPositions: {} });
+    await useSettingsStore.getState().load();
+    expect(useSettingsStore.getState().settings).toEqual({ ...DEFAULT_SETTINGS, desktopPattern: 'bricks', menuBlinks: 2, soundEnabled: false });
+  });
+
+  it('saves and reloads the customisation settings', async () => {
+    await useSettingsStore.getState().load();
+    useSettingsStore.getState().update({ iconSize: 'small', clockFormat: '24h', showSeconds: true, showClock: false });
+    await vi.waitFor(async () => expect(await db.readValue('settings')).toMatchObject({ iconSize: 'small', showClock: false }));
+    useSettingsStore.setState({ settings: DEFAULT_SETTINGS, storage: 'loading' });
+    await useSettingsStore.getState().load();
+    expect(useSettingsStore.getState().settings).toMatchObject({ iconSize: 'small', clockFormat: '24h', showSeconds: true, showClock: false });
+  });
+
+  it('falls back to defaults for invalid values passed to update', () => {
+    useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS, desktopPattern: 'grid' }, storage: 'ok' });
+    useSettingsStore.getState().update({ iconSize: 'giant' as never, clockFormat: NaN as never, showSeconds: 'yes' as never, showClock: {} as never });
+    expect(useSettingsStore.getState().settings).toEqual({ ...DEFAULT_SETTINGS, desktopPattern: 'grid' });
+  });
+
   it('keeps working with defaults when storage cannot be read', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.spyOn(db, 'readValue').mockRejectedValue(new Error('blocked'));

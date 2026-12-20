@@ -2,7 +2,9 @@ import { useEffect, useRef } from 'react';
 import type { AppContext } from '../../core/applications/types';
 import { FORMAT_LABELS, formatSize } from '../../core/filesystem/content';
 import { useFsStore } from '../../core/filesystem/fsStore';
+import { undoable } from '../../core/filesystem/undoStore';
 import { children, ROOT, TRASH, type FsNode } from '../../core/filesystem/tree';
+import { useSettingsStore } from '../../core/settings/settingsStore';
 import { Icon } from '../../components/ui/icons';
 import { attempt } from '../../shell/Dialogs/alertStore';
 import { dragItemProps, dropIntoProps } from '../../shell/fileDrag';
@@ -32,7 +34,7 @@ function RenameField({ node, onDone }: { node: FsNode; onDone: () => void }) {
     done.current = true;
     const name = ref.current?.value ?? node.name;
     onDone();
-    if (save && name !== node.name) void attempt(() => useFsStore.getState().rename(node.id, name));
+    if (save && name !== node.name) void attempt(() => undoable.rename(node.id, name));
   };
   return (
     <input
@@ -57,6 +59,7 @@ function RenameField({ node, onDone }: { node: FsNode; onDone: () => void }) {
 export function Finder({ data, setData }: AppContext) {
   const tree = useFsStore((s) => s.tree);
   const status = useFsStore((s) => s.status);
+  const iconPx = useSettingsStore((s) => (s.settings.iconSize === 'small' ? 16 : 32));
   const { folderId, view, selected, renaming } = finderState(data);
   const folder = tree[folderId];
   const title = folder?.name ?? 'Seven HD';
@@ -97,17 +100,17 @@ export function Finder({ data, setData }: AppContext) {
       {items.length === 0 ? (
         <p className="s7-finder__empty">{folderId === TRASH ? 'The Trash is empty.' : 'This folder is empty.'}</p>
       ) : view === 'icon' ? (
-        <ul className="s7-finder__icons" aria-label={`${folder.name} contents`}>
+        <ul className={`s7-finder__icons ${iconPx === 16 ? 's7-finder__icons--small' : ''}`} aria-label={`${folder.name} contents`}>
           {items.map((n) => (
             <li key={n.id}>
               {renaming === n.id ? (
                 <div className="s7-finder__item" {...itemProps(n)}>
-                  <Icon name={n.kind === 'folder' ? 'folder' : 'document'} />
+                  <Icon name={n.kind === 'folder' ? 'folder' : 'document'} size={iconPx} />
                   {name(n)}
                 </div>
               ) : (
                 <button type="button" className="s7-finder__item" {...itemProps(n)}>
-                  <Icon name={n.kind === 'folder' ? 'folder' : 'document'} />
+                  <Icon name={n.kind === 'folder' ? 'folder' : 'document'} size={iconPx} />
                   {name(n)}
                 </button>
               )}

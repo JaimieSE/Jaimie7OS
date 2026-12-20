@@ -112,8 +112,8 @@ describe('menu bar', () => {
     menuTitle('Special').focus();
     await user.keyboard('{Enter}');
     expect(screen.getByRole('menuitem', { name: 'Clean Up Desktop' })).toHaveFocus();
-    await user.keyboard('{ArrowDown}'); // skips "Empty Trash…", disabled while the Trash is empty
-    expect(screen.getByRole('menuitem', { name: 'Back Up…' })).toHaveFocus();
+    await user.keyboard('{ArrowDown}'); // skips "Empty Trash…" and the window items, disabled with no window or empty Trash
+    expect(screen.getByRole('menuitemcheckbox', { name: 'Desktop 1' })).toHaveFocus();
     await user.keyboard('{ArrowUp}{ArrowUp}'); // wraps to the bottom
     expect(screen.getByRole('menuitem', { name: 'Shut Down' })).toHaveFocus();
 

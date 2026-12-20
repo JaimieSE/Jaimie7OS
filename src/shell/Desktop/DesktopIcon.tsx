@@ -1,10 +1,12 @@
 import { useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { Icon } from '../../components/ui/icons';
 import { dropIntoProps } from '../fileDrag';
+import type { IconSize } from '../../core/settings/settings';
 import type { DesktopItem } from './desktopItems';
 
 interface Props {
   item: DesktopItem;
+  size?: IconSize;
   x: number;
   y: number;
   selected: boolean;
@@ -16,7 +18,7 @@ interface Props {
 
 const DRAG_THRESHOLD = 4;
 
-export function DesktopIcon({ item, x, y, selected, onSelect, onOpen, onDrop, onContextMenu }: Props) {
+export function DesktopIcon({ item, size = 'large', x, y, selected, onSelect, onOpen, onDrop, onContextMenu }: Props) {
   const [drag, setDrag] = useState<{ dx: number; dy: number } | null>(null);
 
   function onPointerDown(e: ReactPointerEvent<HTMLButtonElement>) {
@@ -48,7 +50,7 @@ export function DesktopIcon({ item, x, y, selected, onSelect, onOpen, onDrop, on
   return (
     <button
       type="button"
-      className={`s7-desktop-icon ${selected ? 's7-desktop-icon--selected' : ''} ${drag ? 's7-desktop-icon--dragging' : ''}`}
+      className={`s7-desktop-icon s7-desktop-icon--${size} ${selected ? 's7-desktop-icon--selected' : ''} ${drag ? 's7-desktop-icon--dragging' : ''}`}
       style={{ left: x + (drag?.dx ?? 0), top: y + (drag?.dy ?? 0) }}
       data-icon-id={item.id}
       {...(item.dropFolderId ? dropIntoProps(item.dropFolderId) : {})}
@@ -67,7 +69,7 @@ export function DesktopIcon({ item, x, y, selected, onSelect, onOpen, onDrop, on
         onContextMenu(e.clientX, e.clientY);
       }}
     >
-      <Icon name={item.icon} />
+      <Icon name={item.icon} size={size === 'small' ? 16 : 32} />
       <span className="s7-desktop-icon__label">{item.label}</span>
     </button>
   );

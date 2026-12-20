@@ -7,6 +7,7 @@ import { ContextMenu } from './shell/ContextMenu/ContextMenu';
 import { Desktop } from './shell/Desktop/Desktop';
 import { useDesktopStore } from './shell/Desktop/desktopStore';
 import { AlertDialog } from './shell/Dialogs/AlertDialog';
+import { Notifications } from './shell/Notifications/Notifications';
 import { unsavedWindows } from './shell/actions';
 import { MenuBar } from './shell/MenuBar/MenuBar';
 
@@ -53,6 +54,7 @@ export function App() {
       <MenuBar />
       <Desktop />
       <ContextMenu />
+      <Notifications />
       <AlertDialog />
     </>
   );

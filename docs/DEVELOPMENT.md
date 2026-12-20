@@ -121,18 +121,21 @@ A `MenuItem` is `'separator'` or `{ label, shortcut?, disabled?, checked?, actio
 
 Shortcuts are Option (Alt) plus a letter, written as `'⌥'` followed by the uppercase letter, for example `shortcut: '⌥S'`. Do not use Ctrl or Cmd shortcuts; browsers reserve many of them. Only letters work: the shell matches the physical keys A to Z, so digits and other keys can't be shortcuts. Check that the letter is not already used:
 
-- Shell File menu: New Finder Window ⌥N, Open ⌥O, Close Window ⌥W.
-- Edit menu (disabled until Phase 4): Undo ⌥Z, Cut ⌥X, Copy ⌥C, Paste ⌥V.
+- Shell File menu: New Finder Window ⌥N, Open ⌥O, Close Window ⌥W, Find… ⌥G.
+- Edit menu: Undo ⌥Z, Cut ⌥X, Copy ⌥C, Paste ⌥V (Clear has no shortcut).
 - Finder: New Folder ⌥F, Rename ⌥R, Move to Trash ⌥T, Put Away ⌥Y, Import… ⌥I, Export… ⌥E.
 - Text Editor: Save ⌥S.
+- Special menu: Snap Window Left and Right, Move Window to Desktop and Desktop 1 to 4 have no shortcut.
 
-Open Item has no shortcut; Return opens the selected item. Only enabled items respond to their shortcut. While focus is in a text field and Option types a special character (as on a Mac), only the active app's own shortcuts run, so an app's shortcuts take that letter away from typing in its own fields.
+`src/shell/MenuBar/shortcuts.test.ts` builds the menus with every app active and fails on a clash, a shortcut that isn't ⌥ plus a capital letter, or one its key can't reach; if an app's menus change with its state, add representative window data there and to `SAMPLE_DATA` in `src/apps/Shortcuts/shortcutList.ts`, which the Keyboard Shortcuts window lists from. Open Item has no shortcut; Return opens the selected item. Only enabled items respond to their shortcut. While focus is in a text field and Option types a special character (as on a Mac), only the active app's own shortcuts run, so an app's shortcuts take that letter away from typing in its own fields.
 
 System menus themselves are built in `src/shell/MenuBar/menus.ts`. Features that are planned but not built are shown as disabled items.
 
 ## Alerts
 
 Use `showAlert({ message, detail, buttons })` from `src/shell/Dialogs/alertStore.ts`. Keep the message short; put consequences in `detail`, which is read out as the alert's description. Escape presses the button labelled exactly "Cancel"; a one-button alert is dismissed; otherwise Escape does nothing. So give every alert that confirms something destructive a "Cancel" button, and make Cancel the default (`isDefault: true`) when the other choice loses work.
+
+For news that needs no answer ("Backup saved."), use `notify({ message, detail? })` from `src/core/notifications/notificationStore.ts` instead. It shows a small notice top right that leaves after about 5 seconds. Never use the browser's Notification API.
 
 ## Add UI components
 

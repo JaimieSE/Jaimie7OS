@@ -4,6 +4,8 @@ import type { WindowState } from '../../core/windows/windowStore';
 import { useWindowStore } from '../../core/windows/windowStore';
 import { ROOT } from '../../core/filesystem/tree';
 import { backUp, cleanUpDesktop, confirmEmptyTrash, openApp, openSelectedIcon, requestClose, restart, restoreFromBackup, shutDown } from '../actions';
+import { desktopItems, windowArrangeItems } from './desktopMenu';
+import { editMenu } from '../editActions';
 
 export interface Menu { id: string; label: string; items: MenuItem[] }
 
@@ -26,17 +28,22 @@ export function buildMenus(active: WindowState | undefined, hasSelectedIcon: boo
     { label: 'New Finder Window', shortcut: '⌥N', action: () => useWindowStore.getState().open('finder', { folderId: ROOT }) },
     { label: 'Open', shortcut: '⌥O', disabled: !hasSelectedIcon, action: openSelectedIcon },
     { label: 'Close Window', shortcut: '⌥W', disabled: !active, action: () => active && requestClose(active.id) },
+    { label: 'Find…', shortcut: '⌥G', action: () => openApp('find') },
     ...(appMenus.File?.length ? ['separator' as const, ...appMenus.File] : []),
   ];
 
-  // Clipboard support arrives in Phase 4, so these stay visibly disabled until then.
-  const edit: MenuItem[] = [NOT_YET('Undo', '⌥Z'), 'separator', NOT_YET('Cut', '⌥X'), NOT_YET('Copy', '⌥C'), NOT_YET('Paste', '⌥V'), NOT_YET('Clear')];
+  // Acts on the focused text field, or on Finder items (see editActions.ts).
+  const edit: MenuItem[] = editMenu(active);
 
   const view: MenuItem[] = appMenus.View ?? [NOT_YET('by Icon'), NOT_YET('by Name')];
 
   const special: MenuItem[] = [
     { label: 'Clean Up Desktop', action: cleanUpDesktop },
     { label: 'Empty Trash…', disabled: !trashHasItems, action: confirmEmptyTrash },
+    'separator',
+    ...windowArrangeItems(active),
+    'separator',
+    ...desktopItems(),
     'separator',
     { label: 'Back Up…', action: backUp },
     { label: 'Restore…', action: restoreFromBackup },
@@ -73,6 +80,10 @@ export function appMenusOf(active: WindowState | undefined): Menu[] {
   const menus = app.menus({ windowId: active.id, data: active.data, setData: (p) => useWindowStore.getState().setData(active.id, p) });
   return Object.entries(menus).map(([id, items]) => ({ id, label: id, items: items ?? [] }));
 }
+
+/** The menus with the Edit menu rebuilt, since focus, text selection and the clipboard change without a re-render. */
+export const withCurrentEdit = (menus: Menu[], active: WindowState | undefined): Menu[] =>
+  menus.map((m) => (m.id === 'edit' ? { ...m, items: editMenu(active) } : m));
 
 /** Finds the enabled item whose shortcut is Option plus this key, e.g. '⌥W'. */
 export function findShortcut(menus: Menu[], code: string): Extract<MenuItem, object> | undefined {

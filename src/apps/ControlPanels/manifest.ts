@@ -6,8 +6,8 @@ export const controlPanelsManifest: AppManifest = {
   name: 'Control Panels',
   version: '0.1.0',
   icon: 'panel',
-  description: 'Change the desktop pattern, menu blinking and sound.',
+  description: 'Change the desktop pattern, icon size, menu bar clock, menu blinking and sound.',
   component: ControlPanels,
-  window: { width: 360, height: 360, minWidth: 300, minHeight: 220 },
+  window: { width: 420, height: 560, minWidth: 300, minHeight: 220 },
   singleInstance: true,
 };

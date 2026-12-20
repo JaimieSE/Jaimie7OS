@@ -44,20 +44,22 @@ A manifest has:
 
 `src/core/windows/windowStore.ts` is a Zustand store that knows nothing about specific apps. It looks up the manifest only to read window sizes and `singleInstance`.
 
-Actions: `open(appId, data?)`, `close`, `closeAll`, `focus`, `move`, `resize`, `toggleZoom`, `setData`, `fitAll`.
+Actions: `open(appId, data?)`, `close`, `closeAll`, `focus`, `move`, `resize`, `toggleZoom`, `setData`, `fitAll`, `snap`, `switchDesktop`, `moveToDesktop`.
 
 - `open` returns the new window id, the existing id for a single-instance app, or `null` for an unknown app. New windows cascade from the top left.
-- Stacking order is a `z` number per window. `focus` gives the window the next `z`. `selectActiveWindow` returns the window with the highest `z`.
+- Stacking order is a `z` number per window. `focus` gives the window the next `z`. `selectActiveWindow` returns the window with the highest `z` on the current desktop.
+- **Desktops**: there are four (`desktops.ts`: `DESKTOP_COUNT`, `validDesktop`, `nextDesktop`). Each window has a `desktop` number, set to the store's `currentDesktop` when it opens; the desktop shows only the current desktop's windows, while desktop icons are shared. `switchDesktop(n)` re-clamps the windows of the desktop it shows, since the screen may have changed size. `moveToDesktop(id, n)` sends a window to another desktop without following it. Desktop numbers are validated: anything but an integer from 1 to 4 means desktop 1. Opening a single-instance app that is open on another desktop switches to that desktop. `closeAll` (Restart, Shut Down, Restore) closes windows on every desktop and returns to desktop 1, and `unsavedWindows` covers every desktop.
+- **Snapping** (`snap.ts`, pure): while a window is dragged by its title bar, `snapRect` lines its edges up with the screen edges (the top one just below the menu bar) and with the edges of other windows on the same desktop that are beside it, when within 8px (`SNAP_DISTANCE`). Releasing with the pointer within 4px (`HALF_SNAP_ZONE`) of the left or right screen edge fills that half (`halfSideAt`, `halfRect`, the store's `snap`); a 1px dotted outline (`src/shell/Window/snap.css`) shows where while dragging. Only resizable windows half-snap, and their minimum size still applies. Every result goes through `clampRect`. Special > Snap Window Left and Snap Window Right do the same from the keyboard.
 - `toggleZoom` stores the previous rectangle in `unzoomed` and restores it on the next toggle. Resizing clears it.
 - `fitAll` re-clamps every window; the desktop calls it when the browser viewport changes size.
 - Each window has a `data` object that holds the app's per-window state (Finder keeps `folderId`, `view`, `selected`, `renaming` and `title` there). `setData` merges a patch into it.
 
-`src/core/windows/geometry.ts` has the pure function `clampRect`, used for every open, move, resize and zoom. It keeps the title bar below the menu bar and at least 40 pixels of the window on screen, and keeps the size between the minimum and the viewport.
+`src/core/windows/geometry.ts` has the pure function `clampRect`, used for every open, move, resize and zoom. It keeps the title bar below the menu bar and at least 40 pixels of the window on screen (all of it, for a window narrower than that on a tiny screen), and keeps the size between the minimum and the viewport.
 
 ### Settings and persistence
 
 - `src/core/persistence/db.ts` opens one Dexie database named `seven-os`. Version 1 has a key-value table, `kv`, read and written through `readValue` and `writeValue`. Version 2 adds the filesystem tables `nodes` (item records, indexed by `id` and `parentId`) and `contents` (file bytes by `id`), which only the filesystem store and Restore use.
-- `src/core/settings/settings.ts` defines `Settings` (theme, desktop pattern, menu blinks, sound on or off, desktop icon positions) and `validateSettings`. Stored data is treated as untrusted: each field is checked and anything invalid falls back to its default.
+- `src/core/settings/settings.ts` defines `Settings` (theme, desktop pattern, menu blinks, sound on or off, desktop icon positions, icon size, and the menu bar clock's format, seconds and visibility) and `validateSettings`. Stored data is treated as untrusted: each field is checked and anything invalid falls back to its default.
 - `src/core/settings/settingsStore.ts` loads settings at start-up and validates them again on every `update` before saving. If IndexedDB is unavailable (private browsing, blocked storage, full disk) or a write fails, `storage` becomes `'unavailable'`, settings stay in memory for the session, and Control Panels shows a note saying changes will not be kept.
 
 ### Sound
@@ -96,6 +98,8 @@ The virtual filesystem lives in `src/core/filesystem/` and never refers to files
 | Image Viewer | `ImageViewer/` | `png`, `jpg`, `jpeg`, `gif`, `webp` | `viewerState.ts`: window data and `fileProblem`. View > Actual Size or Fit in Window. |
 | Terminal | `Terminal/` | | `commands.ts`: tokenizer, allowlist and commands. |
 | Music Player | `MusicPlayer/` | `mp3`, `wav`, `ogg`, `flac` | `playerState.ts`: window data, time formatting, clamping. One file per window; no playlist. |
+| Find | `Find/` | | File > Find… (⌥G). Single instance. `search.ts`: pure `searchTree` (see [Search](#search)). |
+| Keyboard Shortcuts | `Shortcuts/` | | Single instance. `shortcutList.ts` builds the list from `buildMenus` and each app's `menus`. |
 
 Each app keeps its pure logic in a plain module next to the component, so it is unit tested without the DOM, and imports its own CSS file (for example `textEditor.css`) from the component.
 
@@ -130,6 +134,25 @@ An app reports unsaved work through `hasUnsavedChanges(data)` in its manifest (T
 
 `useWindowStore.close` itself never asks; it is for code that has already decided. While any window has unsaved work, `App.tsx` also asks the browser to warn before the tab closes or reloads.
 
+### Search
+
+`src/apps/Find/search.ts` is pure: `searchTree(tree, query, read, options)` walks Seven HD (and the Trash only when "Include the Trash" is ticked), matching names case-insensitively and, for files whose detected format is `text`, their contents decoded strictly as UTF-8. Binary files and invalid UTF-8 are skipped. It reads at most 20 MB of text and returns at most 200 results, and says when either cap was hit. It pauses every 50 items so the page stays responsive, and stops when its `AbortSignal` fires; Find debounces typing by 250 ms and cancels the previous search on every new query, option or change on disk. Snippets are plain strings; the match is shown in a `<b>` element built from text nodes. Opening a result uses Finder's `openItem`; Show in Finder opens the containing folder with the item selected.
+
+### Notifications
+
+`src/core/notifications/notificationStore.ts` holds in-app notices: `notify({ message, detail? })`. Text is flattened to one line and capped (120 and 240 characters), at most three are kept (the oldest goes first), and each leaves after 5 seconds unless paused. `src/shell/Notifications/Notifications.tsx` shows them top right under the menu bar in a `role="status"` live region; hovering or focusing a notice pauses its timer, and each has a dismiss button. They are used for Back Up…, Empty Trash, Import… and Text Editor saves. The browser Notification API is never used and no permission is ever requested; a test scans the source for it.
+
+### Clipboard and Undo
+
+`src/core/clipboard/clipboardStore.ts` is the SEVEN OS clipboard: `null`, `{ kind: 'text', text }` (up to 1 MB of UTF-8; larger text is refused with an alert, not cut short) or `{ kind: 'items', ids, mode: 'copy' | 'cut' }` (well-formed, distinct ids only, at most 1000). It is in memory only and never stored. `copyTextToSystem(text)` also writes copied or cut text to the computer's clipboard with `navigator.clipboard.writeText`; it is only called from a menu choice or shortcut, and failures are ignored. SEVEN OS never reads the system clipboard, so there is no permission prompt; the browser's own Ctrl/Cmd+C, X, V and Z still work in text fields.
+
+`src/shell/editActions.ts` builds the Edit menu (`editMenu(active)`) for the current focus:
+
+- **Text field** (an `input` of a text type or a `textarea`, not read-only, in the active window). Choosing from a menu moves focus into the menu bar, so the last focused field is remembered until focus goes anywhere else. Cut and Copy take the selection (not from password fields), Paste inserts clipboard text, Clear deletes the selection. Changes use `setRangeText` plus a bubbling `input` event, so React's `onChange` sees them like typing; `maxLength` is respected. Undo is disabled ("Can't Undo") and left to the browser. Finder's rename field closes when it loses focus, so there the Edit menu can't be used with the mouse (its shortcuts are also not passed on while renaming).
+- **Finder window.** Copy and Cut put the selected item on the clipboard as items. Paste into the window's folder moves cut items (a name clash shows the usual alert, and the clipboard is then emptied) or copies copied items with `useFsStore.copy(id, toParentId)`. That runs the pure `planCopy` (folders copied with everything in them, new ids, a numbered name such as "notes 2.txt" if taken; Seven HD, the Trash, pasting into the Trash and copying a folder into itself are refused) and writes the new items and their copied bytes in one transaction. Clear stays disabled. Window data and clipboard ids are untrusted, so every id is checked against the tree before use.
+
+`src/core/filesystem/undoStore.ts` keeps the last 20 Finder changes made in this session as inverse steps (`rename`, `move` back with the old name, or `trash` for something the change made). Finder records them through `undoable.rename`, `move` (drag and drop, including onto the Trash), `trash`, `restore` (Put Away) and `createFolder`; Paste records its own entry. The menu shows "Undo Rename", "Undo Move to Trash" and so on, or "Can't Undo". Undo of New Folder or a pasted copy moves the new item to the Trash rather than deleting it. Each step records what the item should look like now; if it is gone or has changed since (for example through the Terminal), Undo shows an alert and drops the entry. Steps run only through the store's own validated actions. Empty Trash and Restore… clear the stack (Restore… clears the clipboard too). The Terminal's changes are not undoable.
+
 ### Terminal
 
 The Terminal never runs anything on the host and never evaluates input:
@@ -142,11 +165,11 @@ The Terminal never runs anything on the host and never evaluates input:
 
 ## Communication between parts
 
-There is no global event bus. Parts communicate through Zustand stores (window, settings, filesystem, desktop, alert), which are typed and easy to test. Shell code calls store actions directly; apps receive their window data and `setData` through `AppContext`, and may read other stores when they need to (About reads the window count and storage status; Finder reads the filesystem store). An event bus should be added only when a real cross-app need appears that stores do not cover.
+There is no global event bus. Parts communicate through Zustand stores (window, settings, filesystem, desktop, alert, notifications, clipboard, undo), which are typed and easy to test. Shell code calls store actions directly; apps receive their window data and `setData` through `AppContext`, and may read other stores when they need to (About reads the window count and storage status; Finder reads the filesystem store). An event bus should be added only when a real cross-app need appears that stores do not cover.
 
 ## Shell
 
-- **Menu bar** (`src/shell/MenuBar/`): `buildMenus` produces the SEVEN, File, Edit, View and Special menus from the active window and desktop selection. An app's `menus(ctx)` result is appended to File and replaces View. Items not yet implemented are shown disabled. Shortcuts are Option (Alt) plus a letter, matched by `findShortcut` on the physical key (`KeyA` to `KeyZ`, so digits can't be shortcuts), so they do not clash with the browser's Ctrl and Cmd shortcuts. In a text field, an Option key that types a character other than its plain letter (as on a Mac, or a dead key for accents) runs only the active app's own shortcuts (`typesCharacter`, `appMenusOf`): Option still types special characters, while Text Editor's Save ⌥S still works. No shortcut runs while an alert is open.
+- **Menu bar** (`src/shell/MenuBar/`): `buildMenus` produces the SEVEN, File, Edit, View and Special menus from the active window and desktop selection. An app's `menus(ctx)` result is appended to File and replaces View. Items not yet implemented are shown disabled. Shortcuts are Option (Alt) plus a letter, matched by `findShortcut` on the physical key (`KeyA` to `KeyZ`, so digits can't be shortcuts), so they do not clash with the browser's Ctrl and Cmd shortcuts. In a text field, an Option key that types a character other than its plain letter (as on a Mac, or a dead key for accents) runs only the active app's own shortcuts (`typesCharacter`, `appMenusOf`): Option still types special characters, while Text Editor's Save ⌥S still works. No shortcut runs while an alert is open. The right side shows the current desktop ("Desktop 2", a polite live region), the clock and the active application. The Special menu's window and desktop items are built in `desktopMenu.ts`.
 - **Desktop** (`src/shell/Desktop/`): the fixed desktop items (Seven HD, Control Panels, About SEVEN OS, Trash), grid snapping and saved icon positions. Items with a `dropFolderId` (Seven HD and Trash) accept dragged items and move them into that folder.
 - **Window** (`src/shell/Window/Window.tsx`): title bar, close and zoom boxes, dragging and resizing. It renders the app's component inside. The close box goes through `requestClose`.
 - **Dialogs** (`src/shell/Dialogs/`): one modal alert at a time through `showAlert`. The alert's message is its accessible name and its detail the accessible description. Escape presses a button labelled Cancel; with no Cancel button a one-button alert is dismissed, and otherwise Escape does nothing, so it can never choose a destructive button. `attempt(action)` runs an action and shows any failure as an alert: an `FsError` message as written, anything else as "Something went wrong, so nothing was changed."
@@ -155,7 +178,7 @@ There is no global event bus. Parts communicate through Zustand stores (window, 
 
 ## Theme architecture
 
-The theme is selected by the `data-theme` attribute on `<html>`. `src/themes/system7-classic/theme.css` defines colours, font, text sizes and bar heights as CSS custom properties under `[data-theme='system7-classic']`; the component rules use those properties. Desktop patterns are 8x8 one-bit bitmaps in `patterns.ts`, drawn as SVG data URLs.
+The theme is selected by the `data-theme` attribute on `<html>`. `src/themes/system7-classic/theme.css` defines colours, font, text sizes and bar heights as CSS custom properties under `[data-theme='system7-classic']`; the component rules use those properties. Desktop patterns are 8x8 one-bit bitmaps in `patterns.ts`, drawn as SVG data URLs. The icon size setting picks 32px or 16px icons for the desktop and Finder's icon view; desktop icon grid spacing comes from `ICON_METRICS` in `src/shell/Desktop/desktopItems.ts`, so dragging, snapping and Clean Up follow the chosen size.
 
 Only `system7-classic` exists. `validateSettings` always returns it, whatever is stored. Future themes are listed in [ROADMAP.md](ROADMAP.md) (Phase 6); see [DEVELOPMENT.md](DEVELOPMENT.md#add-a-future-theme) for how one would be added.
 
