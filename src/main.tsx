@@ -9,6 +9,7 @@ import './themes/modern/theme.css';
 import './themes/future/theme.css';
 import { registerApps } from './apps';
 import { App } from './App';
+import { registerServiceWorker } from './pwa/register';
 
 registerApps();
 createRoot(document.getElementById('root')!).render(
@@ -16,3 +17,4 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 );
+if (import.meta.env.PROD) registerServiceWorker(navigator);

@@ -16,6 +16,10 @@ A fresh disk starts with a System Folder, a Documents folder and a welcome note.
 
 The time-of-day wallpaper reads only your computer's clock. It uses fixed times for dawn, day, dusk and night, so it never asks for or uses your location. Where the desktop pet is and what it is doing is kept only in memory.
 
+## Offline cache
+
+After your first visit, the browser's Cache Storage keeps a copy of SEVEN OS's own app files (its page, scripts, styles, font and icons) so it can start without a network. It holds only those files, never your files, settings or anything you type, which stay in IndexedDB. A new version replaces the cache on your next online visit. Clearing site data for the site removes it.
+
 ## Import, export and backup
 
 SEVEN OS reads files from your computer only when you choose File > Import… or Special > Restore… and pick a file. It saves files to your computer only when you choose File > Export… or Special > Back Up…. Nothing is uploaded.

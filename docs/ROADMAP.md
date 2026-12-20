@@ -41,7 +41,7 @@ Not done in Phase 2:
 
 - No multi-tab sync. Each tab keeps its own copy of the tree and plans changes against it, so two open tabs can overwrite or hide each other's changes until reload. A change planned against a stale tree (for example two items given the same name, or an item put into a folder the other tab deleted) can leave stored data that fails its checks on the next load, which then starts in memory.
 - No viewers or editors. These arrived in Phase 3.
-- PWA and offline support are still pending (see below).
+- PWA and offline support came later (see Cross-cutting items below).
 
 ## Phase 3: apps (implemented on this branch, not yet released)
 
@@ -69,7 +69,7 @@ Not done in Phase 3:
 - Music Player plays one file per window; there is no playlist.
 - Image Viewer has no zoom beyond Actual Size and Fit in Window.
 - The multi-tab caveat from Phase 2 still applies: two tabs can overwrite each other's files.
-- PWA and offline support are still pending (see below).
+- PWA and offline support came later (see Cross-cutting items below).
 
 ## Phase 4: advanced desktop (implemented on this branch, not yet released)
 
@@ -106,7 +106,7 @@ Not done in Phase 4:
 - Find searches only text documents' contents, not other formats, and stops at 20 MB of text and 200 results. Its tree helpers (`isInside` and friends, used across Finder and the Edit menu too) assume the tree has no cycles; `validateTree` guarantees that for everything loaded or restored, and Find's own walk also skips repeats.
 - Notifications are in memory only; there is no notification history.
 - The multi-tab caveat from Phase 2 still applies.
-- PWA and offline support are still pending (see below).
+- PWA and offline support came later (see Cross-cutting items below).
 
 ## Phase 5: creative apps (implemented on this branch, not yet released)
 
@@ -133,7 +133,7 @@ Not done in Phase 5:
 - Photo Editor's Save keeps the file's format (JPEG at quality 0.92); there is no choice of format or folder.
 - Code Editor highlights the first 200 KB of a document and shows the rest as plain text. Highlighting is a hint from a simple tokenizer, not a parser; there is no find and replace, no folding and no checking. `.txt` files still open in Text Editor.
 - The multi-tab caveat from Phase 2 still applies.
-- PWA and offline support are still pending (see below).
+- PWA and offline support came later (see Cross-cutting items below).
 
 ## Phase 6: experimental (implemented on this branch, not yet released)
 
@@ -159,19 +159,34 @@ Not done in Phase 6:
 - Themes keep the 20-pixel menu bar (`--s7-menubar-h`), because window geometry (`MENU_BAR_HEIGHT`) depends on it.
 - System 7 Classic's disabled grey (`#808080` on white) is 3.95:1, below the 4.5:1 AA level for text; it is kept for the classic look. The other themes' disabled text meets 4.5:1.
 - The multi-tab caveat from Phase 2 still applies.
-- PWA and offline support are still pending (see below).
+- PWA and offline support came later (see Cross-cutting items below).
 
-There is no Phase 7. What remains is the cross-cutting work below: PWA and offline support, and deployment to Cloudflare Pages (which needs the owner's approval).
+There is no Phase 7. PWA and offline support are now implemented on this branch. What remains is deployment to Cloudflare Pages, which needs the owner's approval.
 
 ## Cross-cutting items
 
 ### Deployment to Cloudflare Pages (after Phase 1, before Phase 2 is released)
 
-- Static build from `dist/` with `public/_headers` applied.
+- Static build from `dist/` with `public/_headers` applied. `_headers` now also sends `Cache-Control: no-cache` for `/sw.js` and the manifest's content type.
 - Acceptance: the deployed site returns the CSP and other headers from `_headers`, loads with no CSP violations in the console, and makes no requests to other origins.
 - Deployment, publishing or making the repository public needs the owner's approval.
 
-### PWA and offline support (pending; Phase 2 or later)
+### PWA and offline support (implemented on this branch, not yet released)
 
-- Web app manifest and a service worker that caches the built assets so SEVEN OS starts offline.
-- Acceptance: after one visit, the desktop loads with the network disabled; updates are picked up on the next visit; the service worker caches only same-origin build assets and makes no other requests; CSP remains strict.
+Scope (all implemented):
+
+- Web app manifest (`public/manifest.webmanifest`) with icons rendered from the original `favicon.svg` (`public/icons/icon-192.png`, `icon-512.png`, `icon-maskable-512.png`), linked from `index.html` with a `theme-color`.
+- A service worker built from `src/pwa/sw.template.js` into `dist/sw.js` at build time, listing every file of the build. It is registered only in production builds (`src/pwa/register.ts`, called from `main.tsx`).
+
+Acceptance criteria (met):
+
+- After one visit, the desktop loads with the network disabled: `tests/e2e/offline.spec.ts` reloads offline and finds the desktop, the menu bar and the bundled font.
+- Updates are picked up on the next visit: pages are fetched network first, and a new build has a new cache version, so its worker installs and replaces the old cache. The e2e test changes the served page, sees it on reload, then still starts offline.
+- The service worker caches only same-origin build files and makes no other requests: it handles only `GET` requests to its own origin, and the e2e test checks that the one `seven-os-…` cache holds only same-origin URLs and no `sw.js`, source maps or `_headers`. `precache.test.ts` checks the file list drops unsafe names, and that the template has no other addresses, `importScripts` or `eval`.
+- CSP remains strict: unchanged. `default-src 'self'` already covers the worker and the manifest.
+
+Not done:
+
+- No in-app "update available" message. A tab left open keeps running the old version until it is reloaded.
+- The install prompt is the browser's own; SEVEN OS adds no install button.
+- `npm run dev` doesn't register the worker, so offline behaviour can only be tried on a production build.

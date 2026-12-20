@@ -2,7 +2,7 @@
 
 SEVEN OS is a desktop environment that runs in a web browser, inspired by the look and feel of Macintosh System 7. It is local-first: everything it stores stays in your browser, and it makes no network calls of its own.
 
-The version in `package.json` is still 0.1.0. Phase 1, the desktop foundation, is done. Phase 2 (the virtual filesystem), Phase 3 (the apps), Phase 4 (the advanced desktop), Phase 5 (the creative apps) and Phase 6 (themes, desktop pets and a time-of-day wallpaper) are implemented on this branch but not yet released.
+The version in `package.json` is still 0.1.0. Phase 1, the desktop foundation, is done. Phase 2 (the virtual filesystem), Phase 3 (the apps), Phase 4 (the advanced desktop), Phase 5 (the creative apps) and Phase 6 (themes, desktop pets and a time-of-day wallpaper) are implemented on this branch but not yet released, as is offline support.
 
 ## Features
 
@@ -62,6 +62,8 @@ Phase 6 adds, in Control Panels:
 
 Pets and the wallpaper are off until you turn them on, and nothing moves if your computer is set to reduce motion.
 
+Offline support: after one visit, SEVEN OS starts without a network, and the browser can install it as an app. A new version arrives on your next online visit. Only SEVEN OS's own files are cached; your files stay in IndexedDB. This works only in a production build (`npm run build && npm run preview`), not with `npm run dev`.
+
 There are no accounts, analytics, telemetry or backend.
 
 ## Screenshots
@@ -105,7 +107,7 @@ Before running `npm run e2e` for the first time you may need to install a browse
 5. Creative apps: paint, code editor, photo editor (implemented on this branch).
 6. Experimental: themes, desktop pets, a time-of-day wallpaper (implemented on this branch).
 
-Offline support (PWA) and Cloudflare Pages deployment are also planned. See [docs/ROADMAP.md](docs/ROADMAP.md).
+Offline support (PWA) is implemented on this branch. Cloudflare Pages deployment is planned and needs the owner's approval. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Documentation
 

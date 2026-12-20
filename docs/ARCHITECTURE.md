@@ -1,6 +1,6 @@
 # Architecture
 
-SEVEN OS is a single-page React app with no backend. This document describes how the code is organised (Phase 1, plus the Phase 2 filesystem, the Phase 3 apps, the Phase 4 advanced desktop, the Phase 5 creative apps and the Phase 6 themes, pets and wallpaper on this branch) and how it is expected to grow.
+SEVEN OS is a single-page React app with no backend. This document describes how the code is organised (Phase 1, plus the Phase 2 filesystem, the Phase 3 apps, the Phase 4 advanced desktop, the Phase 5 creative apps and the Phase 6 themes, pets and wallpaper, and offline support on this branch) and how it is expected to grow.
 
 ## Layout of the source
 
@@ -12,8 +12,9 @@ SEVEN OS is a single-page React app with no backend. This document describes how
 | `src/components/ui/` | Shared controls (`Button`, `Checkbox`, `Radio`), `MenuList` and the pixel-art `Icon` set. |
 | `src/themes/` | `system7-classic/theme.css` (the default custom properties, shared styles, and the Finder, Control Panels and About styles) and the desktop patterns; one `theme.css` each for `seven-2000`, `aero`, `modern` and `future`, which override custom properties; `themes.test.ts`. |
 | `src/hooks/` | Shared React hooks (`useViewport`, `useFileUrl`, `useReducedMotion`). |
+| `src/pwa/` | Offline support: `sw.template.js` (the service worker), `precache.ts` (build-time helpers used by `vite.config.ts`) and `register.ts`. |
 
-`src/main.tsx` loads the font and every theme's CSS, calls `registerApps()`, then renders `App`. `App` loads settings and the filesystem, sets `data-theme` on the `<html>` element and shows the start-up screen, the desktop or the shut-down screen depending on the desktop phase.
+`src/main.tsx` loads the font and every theme's CSS, calls `registerApps()`, then renders `App`. In production builds it then registers the service worker. `App` loads settings and the filesystem, sets `data-theme` on the `<html>` element and shows the start-up screen, the desktop or the shut-down screen depending on the desktop phase.
 
 ## Core services
 
@@ -246,6 +247,23 @@ The font is Pixelify Sans (SIL Open Font License), bundled through @fontsource. 
 - Known coupling: the shell now depends on the filesystem store for Special > Empty Trash…, Back Up… and Restore…, the Seven HD and Trash drop targets, and drag and drop in Finder windows. This is OS-level, not app-specific, but it means shell changes can affect the filesystem.
 - Apps run in the same JavaScript context as the OS. The registry is an organisational boundary, not a security sandbox (see [SECURITY.md](../SECURITY.md)).
 
+## Offline support (PWA)
+
+`public/manifest.webmanifest` makes SEVEN OS installable; `index.html` links it and sets `theme-color`. Its PNG icons in `public/icons/` are rendered from the original `favicon.svg`.
+
+The service worker is generated at build time. The `serviceWorker()` plugin in `vite.config.ts` runs in `closeBundle`: it lists every file in `dist/` except `sw.js`, source maps, `_headers`, `_redirects` and dotfiles (`precacheList`, which also drops any name that isn't a plain relative path), takes a version from a SHA-256 of their names and bytes (`buildVersion`), and fills both into `src/pwa/sw.template.js` as JSON (`workerSource`), writing `dist/sw.js`.
+
+The worker:
+
+- On install, caches every listed file in a cache named `seven-os-<version>`, then takes over at once (`skipWaiting`).
+- On activate, deletes older `seven-os-*` caches and claims open pages.
+- Handles only `GET` requests to its own origin. Page loads go to the network first and fall back to the cached `/` when offline. Listed build files come from the cache, falling back to the network. Anything else is left to the browser and never cached.
+- Makes no requests of its own beyond fetching the build's files.
+
+An update reaches people on their next online visit: the page comes from the network, and because a new build has a new version, the new worker installs and replaces the old cache. A tab left open keeps running the old version until it is reloaded; there is no "update available" message.
+
+`main.tsx` calls `registerServiceWorker` (`src/pwa/register.ts`) only when `import.meta.env.PROD` is true, so `vite dev` never registers it. Registration failure is ignored, since everything still works online. Cache Storage holds only app files; user files stay in IndexedDB.
+
 ## Hosting
 
-The build is a static site in `dist/`. `public/_headers` sets the Content-Security-Policy and other security headers for Cloudflare Pages. `vite preview` sends the same Content-Security-Policy (read from `_headers` in `vite.config.ts`), so end-to-end tests run under it. `vite dev` does not send it. The policy allows `blob:` in `img-src` and `media-src` for Image Viewer and Music Player, and for Paint and Photo Editor decoding images (see [SECURITY.md](../SECURITY.md)).
+The build is a static site in `dist/`. `public/_headers` sets the Content-Security-Policy and other security headers for Cloudflare Pages. `vite preview` sends the same Content-Security-Policy (read from `_headers` in `vite.config.ts`), so end-to-end tests run under it. `vite dev` does not send it. `_headers` also sends `Cache-Control: no-cache` for `/sw.js`, so browsers always check for a new worker, and the manifest's content type. The policy allows `blob:` in `img-src` and `media-src` for Image Viewer and Music Player, and for Paint and Photo Editor decoding images (see [SECURITY.md](../SECURITY.md)).

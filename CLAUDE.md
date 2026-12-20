@@ -22,7 +22,7 @@ SEVEN OS is a Macintosh System 7-inspired, local-first desktop that runs in the 
 
 ## Filesystem and apps
 
-- Phases 2 to 6 are implemented on this branch; Phase 6 (experimental: themes, desktop pets, time-of-day wallpaper) is done. There is no Phase 7: next are the cross-cutting items in `docs/ROADMAP.md` (PWA and offline support, Cloudflare Pages deployment with the owner's approval).
+- Phases 2 to 6 are implemented on this branch; Phase 6 (experimental: themes, desktop pets, time-of-day wallpaper) is done. There is no Phase 7. PWA and offline support are done; the only remaining item in `docs/ROADMAP.md` is Cloudflare Pages deployment, which needs the owner's approval.
 - `core/filesystem/tree.ts` holds pure `plan…` functions that return a `Change` or throw an `FsError` (a message for the user). `fsStore.ts` writes each change in one transaction, serialized with `exclusive()`, and updates `tree` only after the write succeeds. Never set `tree` directly.
 - Items are addressed by id (`ROOT`, `TRASH`, or a UUID). Names go through `checkName`; they are unique per folder, ignoring case.
 - File bytes are untrusted: format is detected from content, imports are limited to 5 MB, downloads are `application/octet-stream`. Apps open files through manifest `fileTypes`, get `{ fileId }`, check the node's detected `format`, then read text with `readFile` or load images and sounds with `useFileUrl` (blob URLs, revoked for you). Save with `writeFile` / `addFile`.
@@ -31,6 +31,7 @@ SEVEN OS is a Macintosh System 7-inspired, local-first desktop that runs in the 
 - Terminal paths go through `resolve.ts`; Terminal input is parsed by its own tokenizer against an allowlist, and `rm` only moves to the Trash.
 - Finder changes go through `undoable` (`core/filesystem/undoStore.ts`) so Edit > Undo can reverse them.
 - `WindowState` has a `desktop` (1 to 4); new windows open on `currentDesktop`. Check untrusted numbers with `validDesktop`.
+- Offline support lives in `src/pwa/`; the build writes `dist/sw.js`, registered only in production builds. The worker caches only same-origin build files. Don't add other caching, other origins or requests of its own.
 - Use `notify()` (`core/notifications`) for in-app messages that need no answer; never the browser Notification API.
 - The clipboard (`core/clipboard`) is in memory. The system clipboard is only written, as text, through `copyTextToSystem`, on a user gesture; never read it.
 

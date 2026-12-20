@@ -20,6 +20,10 @@ export default tseslint.config(
       'no-new-func': 'error',
     },
   },
+  {
+    files: ['src/pwa/sw.template.js'],
+    languageOptions: { globals: { ...globals.serviceworker } },
+  },
   // Layers (ARCHITECTURE.md): core knows nothing of the shell or apps; apps use core services, not shell internals.
   {
     files: ['src/core/**/*.{ts,tsx}'],

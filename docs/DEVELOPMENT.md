@@ -200,10 +200,20 @@ Anything that animates (a loop, a transition, a timer that changes what is shown
 - Stay out of the way: decorative layers are `aria-hidden` and `pointer-events: none`.
 - Keep its logic pure and testable, with time and randomness passed in, as `petLogic.ts` and `wallpaper.ts` do.
 
+## Offline support
+
+The service worker is written in `src/pwa/sw.template.js` and built by the `serviceWorker()` plugin in `vite.config.ts`, which writes `dist/sw.js` with this build's file list and version (see [ARCHITECTURE.md](ARCHITECTURE.md#offline-support-pwa)). Every file in `dist/` is cached except `sw.js`, source maps, `_headers`, `_redirects` and dotfiles, so a new file in `public/` or a new asset is picked up with no change to the worker.
+
+- The worker only runs in production builds. To try it, run `npm run build && npm run preview` and open the preview address; `npm run dev` never registers it.
+- When debugging, clear it in the browser's developer tools (Application > Service workers > Unregister, then Storage > Clear site data, or tick "Update on reload" and "Bypass for network"). Clearing site data also deletes the SEVEN OS disk in IndexedDB, so back up first if it matters.
+- The template is plain JavaScript checked with ESLint's service worker globals. `vite.config.ts` imports `precache.ts` with its `.ts` extension (`allowImportingTsExtensions` in `tsconfig.json`).
+- Never add runtime caching of other origins, caching of anything but build files, or any request of the worker's own. User data stays in IndexedDB, never in Cache Storage.
+- Tests: `src/pwa/precache.test.ts` and `register.test.ts` for the helpers and the template's rules, and `tests/e2e/offline.spec.ts` for starting offline, the cache contents, the manifest and updates.
+
 ## Tests
 
 - Unit and component tests sit next to the code as `*.test.ts` or `*.test.tsx` under `src/`. They run in jsdom with `fake-indexeddb` available; the setup file is `src/test-setup.ts`.
-- Test pure functions directly (`geometry`, `snap`, `path`, `resolve`, `settings`, `clock`, the filesystem `plan…` functions including `planCopy`, `validateTree`, `detectFormat`, `parseBackup`, `imageInfo`, `petLogic` and `wallpaper`, and app modules such as `calculator.ts`, `commands.ts`, `textEditor.ts`, `search.ts`, `tokenize.ts`, `codeEditor.ts`, `adjust.ts`, `paintCore.ts` and `paintState.ts`) and stores through their actions (`windowStore`, `settingsStore`, `useFsStore`, `useClipboardStore`, `useUndoStore`, `useNotificationStore`, `registry`).
+- Test pure functions directly (`geometry`, `snap`, `path`, `resolve`, `settings`, `clock`, the filesystem `plan…` functions including `planCopy`, `validateTree`, `detectFormat`, `parseBackup`, `imageInfo`, `petLogic`, `wallpaper` and `precache`, and app modules such as `calculator.ts`, `commands.ts`, `textEditor.ts`, `search.ts`, `tokenize.ts`, `codeEditor.ts`, `adjust.ts`, `paintCore.ts` and `paintState.ts`) and stores through their actions (`windowStore`, `settingsStore`, `useFsStore`, `useClipboardStore`, `useUndoStore`, `useNotificationStore`, `registry`).
 - Component tests use React Testing Library. Query by role and accessible name rather than class names.
 - End-to-end tests go in `tests/e2e/` and run against a production build served by `vite preview` with the production Content-Security-Policy, at 1280x800.
 - Every new app needs at least: a manifest registration test, a component test for its main interaction, and an end-to-end test that opens it from the menu bar or desktop.

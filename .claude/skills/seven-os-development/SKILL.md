@@ -27,6 +27,7 @@ Follow `CLAUDE.md` for the rules. This skill is a working checklist; `docs/` has
   - `backup.ts`: Back Up and Restore (`parseBackup`, `restoreBackup`).
   - `sound.ts`: generated alert beep.
 - `src/shell/`: MenuBar (`menus.ts` builds menus, `findShortcut`, `typesCharacter`; `desktopMenu.ts`; `clock.ts`), Desktop (`wallpaper.ts`: pure time-of-day scene as a one-bit SVG data URL), Pets (`petLogic.ts` pure, `sprites.ts`, `DesktopPets`), Window, ContextMenu, Dialogs (`AlertDialog`; the store, `showAlert` and `attempt` are in `core/dialogs/alertStore.ts`), Notifications, `actions.ts` (`requestClose`, `unsavedWindows`), `editActions.ts` (Edit menu). Item drag and drop is `core/filesystem/fileDrag.ts`.
+- `src/pwa/`: `sw.template.js` (service worker), `precache.ts` (`precacheList`, `buildVersion`, `workerSource`, used by `vite.config.ts` to write `dist/sw.js`), `register.ts` (production builds only).
 - `src/hooks/`: `useViewport`, `useFileUrl` (blob URLs for images and sounds; optional `{ check }` sees the bytes first), `useReducedMotion`.
 - `src/apps/<Name>/`: component, `manifest.ts`, a pure logic module, tests and its own CSS file; listed in `APPS` in `src/apps/index.ts`. Apps: Finder, Control Panels, About, Text Editor, Calculator, Image Viewer, Terminal, Music Player, Find, Keyboard Shortcuts, Code Editor, Photo Editor, Paint. Paint and Photo Editor keep pixels and Undo in a store keyed by window id (`paintDocs.ts`, `usePhotoStore`), not in window data.
 - `src/components/ui/`: `Button`, `Checkbox`, `Radio`, `MenuList`, `Icon`.
@@ -70,7 +71,7 @@ Follow `CLAUDE.md` for the rules. This skill is a working checklist; `docs/` has
 
 ## Filesystem interfaces
 
-- Phases 2 to 6 are implemented on this branch; Phase 6 (experimental: themes, pets, wallpaper) is done. Next are the cross-cutting items in `docs/ROADMAP.md` (PWA and offline support, deployment with the owner's approval). The filesystem is in IndexedDB.
+- Phases 2 to 6 are implemented on this branch; Phase 6 (experimental: themes, pets, wallpaper) is done. PWA and offline support are done; only Cloudflare Pages deployment remains, with the owner's approval. The filesystem is in IndexedDB.
 - Add an operation as a pure `plan…` function in `tree.ts` (returns a `Change` or throws `FsError`) plus a `useFsStore` method that commits it; test both.
 - Each change is one transaction, serialized with `exclusive()`; `tree` updates only after the write succeeds. With `status: 'unavailable'` it works in memory and leaves stored data alone.
 - Items are addressed by id. Names go through `checkName` (unique per folder, ignoring case). Paths, where used, go through `parsePath`.
@@ -103,6 +104,7 @@ Follow `CLAUDE.md` for the rules. This skill is a working checklist; `docs/` has
 - Treat IndexedDB contents, window `data`, imported files and terminal input as untrusted. Validate on load and before write; fall back to defaults.
 - Render as text. `dangerouslySetInnerHTML`, `innerHTML`, `eval`, `new Function` are lint errors; do not disable the rules.
 - Do not weaken the CSP in `public/_headers` (Phase 3 added only `blob:` to `img-src` and `media-src`). Create object URLs only through `useFileUrl`; the one exception is decoding into a canvas (Paint `decode`, Photo Editor `decodeImage`), which size-checks first and revokes the URL in a `finally`. Code Editor never runs or renders code. Keep fonts and assets same-origin (`assetsInlineLimit: 0`); themes load no remote fonts or images.
+- The service worker handles only same-origin `GET`s and caches only build files; never add runtime caching of other origins, user data in Cache Storage or requests of its own. Test it with `npm run build && npm run preview`. `/sw.js` is `no-cache` in `_headers`.
 - Apps are not sandboxed; review any app code as if it were core code.
 - Handle IndexedDB failure by working in memory and telling the user.
 
