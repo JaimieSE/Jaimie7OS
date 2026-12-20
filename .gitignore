@@ -160,6 +160,6 @@ vite.config.ts.timestamp-*
 dist/
 playwright-report/
 test-results/
-graphify-out/cache/
+graphify-out/
 *.local
 .env*

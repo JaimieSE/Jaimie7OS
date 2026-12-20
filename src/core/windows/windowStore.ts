@@ -58,10 +58,13 @@ export const useWindowStore = create<WindowStore>()((set, get) => {
       }
       const { width, height, minWidth, minHeight, resizable = true } = app.window;
       const offset = (windows.length % 8) * CASCADE;
+      const vp = viewportSize();
+      const size = clampRect({ x: 0, y: MENU_BAR_HEIGHT, width, height }, { width: minWidth, height: minHeight }, vp);
+      // Open fully on screen: cascade from the top left, shifted left if the screen is narrow.
       const rect = clampRect(
-        { x: 48 + offset, y: MENU_BAR_HEIGHT + 32 + offset, width, height },
+        { ...size, x: Math.max(0, Math.min(48 + offset, vp.width - size.width)), y: MENU_BAR_HEIGHT + 32 + offset },
         { width: minWidth, height: minHeight },
-        viewportSize(),
+        vp,
       );
       const id = `win-${nextId}`;
       set({

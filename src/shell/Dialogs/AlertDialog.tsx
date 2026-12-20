@@ -7,7 +7,7 @@ export function AlertDialog() {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (alert) ref.current?.querySelector<HTMLButtonElement>('.s7-button--default, button')?.focus();
+    if (alert) (ref.current?.querySelector<HTMLButtonElement>('.s7-button--default') ?? ref.current?.querySelector('button'))?.focus();
   }, [alert]);
 
   if (!alert) return null;

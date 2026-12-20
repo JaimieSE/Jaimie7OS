@@ -44,7 +44,7 @@ export const Window = memo(function Window({ win, active }: { win: WindowState; 
           const { x, y } = win;
           startDrag(e, (dx, dy) => move(win.id, x + dx, y + dy));
         }}
-        onDoubleClick={(e) => !(e.target as HTMLElement).closest('button') && toggleZoom(win.id)}
+        onDoubleClick={(e) => win.resizable && !(e.target as HTMLElement).closest('button') && toggleZoom(win.id)}
       >
         <button type="button" className="s7-window__box s7-window__close" aria-label={`Close ${title}`} onClick={() => close(win.id)} />
         <h2 className="s7-window__title">{title}</h2>

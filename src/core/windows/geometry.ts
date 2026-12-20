@@ -8,8 +8,9 @@ export interface Size { width: number; height: number }
 
 /** Keeps a window reachable: title bar below the menu bar, part of it on screen, size within limits. */
 export function clampRect(r: Rect, min: Size, viewport: Size): Rect {
-  const maxW = Math.max(min.width, viewport.width);
-  const maxH = Math.max(min.height, viewport.height - MENU_BAR_HEIGHT);
+  // On screens smaller than an app's minimum, the screen wins so the window stays usable.
+  const maxW = viewport.width;
+  const maxH = viewport.height - MENU_BAR_HEIGHT;
   const width = Math.round(Math.min(Math.max(r.width, min.width), maxW));
   const height = Math.round(Math.min(Math.max(r.height, min.height), maxH));
   const x = Math.round(Math.min(Math.max(r.x, MIN_VISIBLE - width), viewport.width - MIN_VISIBLE));

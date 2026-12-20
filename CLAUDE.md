@@ -1,0 +1,53 @@
+# SEVEN OS: instructions for contributors and AI assistants
+
+SEVEN OS is a Macintosh System 7-inspired, local-first desktop that runs in the browser. Stack: React 19, TypeScript (strict), Vite, Zustand, Dexie/IndexedDB, Vitest + React Testing Library, Playwright, ESLint. Detail lives in `docs/`; read the relevant file before changing an area.
+
+- Architecture: `docs/ARCHITECTURE.md`
+- How to add apps, menus, components, services, themes, tests: `docs/DEVELOPMENT.md`
+- Phases and acceptance criteria: `docs/ROADMAP.md`
+- `SECURITY.md`, `PRIVACY.md`
+
+## Architecture principles
+
+- `src/core/` holds OS services with no app-specific code. `src/shell/` is the desktop UI. Each app lives in `src/apps/<Name>/` with a component and a typed `AppManifest`, and is registered by adding it to `APPS` in `src/apps/index.ts`. No runtime plugin loading.
+- The window manager (`core/windows/windowStore.ts`) is app-agnostic. Per-window app state goes in the window's `data`. Window rectangles always go through `clampRect`.
+- Apps add menu items only through `manifest.menus(ctx)` (File and View).
+- Communication is through typed Zustand stores. There is no event bus; do not add one without a concrete cross-app need.
+- Theme is `data-theme` on `<html>` plus CSS custom properties. Only `system7-classic` exists.
+- Keep pure logic in plain functions so it is unit-testable.
+- Stay inside the current roadmap phase. Show planned features as disabled menu items rather than half-building them.
+
+## Design rules
+
+- Look like System 7: one-bit black and white, 1px borders, pixel icons, square-cornered windows with striped title bars, rounded screen corners. No soft gradients, blurred shadows, colour, rounded cards or modern SaaS styling (hard 1px drop shadows and dither patterns are fine).
+- No Apple fonts, icons, artwork, logos or names. The disk is "Seven HD". Icons are original 16x16 pixel art in `src/components/ui/icons.tsx`. Font is Pixelify Sans via @fontsource.
+- Copy is short, plain and in the System 7 voice ("This folder can't be found.").
+- Keyboard shortcuts are Option (Alt) + letter, never Ctrl/Cmd.
+- Use native elements and accessible names; everything must work from the keyboard.
+
+## Testing requirements
+
+- Unit tests next to the code (`*.test.ts(x)` under `src/`); end-to-end tests in `tests/e2e/`.
+- New core logic: unit tests including malformed and boundary input.
+- New app: registration test, component test of its main interaction, e2e test that opens it.
+- Bug fix: a test that fails without the fix.
+- Query by role and accessible name in component and e2e tests.
+
+## Security and privacy expectations
+
+- No analytics, telemetry, accounts, backend, third-party requests or CDNs.
+- Treat everything read from IndexedDB, window `data`, and (later) imported files and terminal input as untrusted. Validate on load and before write; fall back to defaults.
+- Render content as text. Never use `dangerouslySetInnerHTML`, `innerHTML`, `eval` or `new Function` (lint enforces this).
+- Validate every virtual path with `parsePath` / `isValidName`.
+- Do not weaken the CSP in `public/_headers`. Any change needs a stated reason and review.
+- Handle storage failure: keep working in memory and tell the user.
+- Do not claim encryption or features that do not exist.
+- Never commit secrets, personal data or local paths.
+
+## Workflow
+
+1. Read the relevant code and docs before editing.
+2. Make the smallest change that fully solves the task.
+3. Before committing, run and pass: `npm run typecheck`, `npm run lint`, `npm test`, `npm run e2e`, `npm run build`.
+4. Update `docs/` when behaviour, architecture or the roadmap changes.
+5. Do not deploy, publish, change repository visibility, or push to shared branches without the owner's explicit approval.

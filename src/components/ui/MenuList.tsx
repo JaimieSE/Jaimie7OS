@@ -10,11 +10,10 @@ interface Props {
   onClose: () => void;
   /** Left/Right arrow keys, to move to the neighbouring menu. */
   onNavigate?: (dir: -1 | 1) => void;
-  style?: React.CSSProperties;
 }
 
 /** A pull-down or context menu. Chosen items flash per the Menu Blinking setting, then run. */
-export function MenuList({ items, label, onClose, onNavigate, style }: Props) {
+export function MenuList({ items, label, onClose, onNavigate }: Props) {
   const blinks = useSettingsStore((s) => s.settings.menuBlinks);
   const [blinking, setBlinking] = useState<number | null>(null);
   const [flashOn, setFlashOn] = useState(false);
@@ -65,7 +64,7 @@ export function MenuList({ items, label, onClose, onNavigate, style }: Props) {
   }
 
   return (
-    <ul ref={ref} className="s7-menu" role="menu" aria-label={label} style={style} onKeyDown={onKeyDown}>
+    <ul ref={ref} className="s7-menu" role="menu" aria-label={label} onKeyDown={onKeyDown}>
       {items.map((item, i) =>
         item === 'separator' ? (
           <li key={i} role="separator" className="s7-menu__separator" />
