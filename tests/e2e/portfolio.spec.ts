@@ -17,7 +17,8 @@ async function openFolder(page: Page, from: Locator, name: string) {
 /** Opens Seven HD and waits for the Portfolio folder to be copied in. */
 async function waitForPortfolio(page: Page) {
   await openIcon(page, 'hd', 'finder');
-  const hd = finderAt(page, 'Seven HD');
+  // After a reload the windows left open come back, so there may be two: use the newest.
+  const hd = finderAt(page, 'Seven HD').last();
   await expect(item(hd, 'Portfolio')).toBeVisible({ timeout: 20_000 });
   return hd;
 }

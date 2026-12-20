@@ -25,7 +25,8 @@ async function reload(page: Page) {
 
 async function openHd(page: Page) {
   await openIcon(page, 'hd', 'finder');
-  const w = finderAt(page, 'Seven HD');
+  // After a reload the windows left open come back, so this may be a second Seven HD window: use the new one.
+  const w = finderAt(page, 'Seven HD').last();
   await expect(w).toBeVisible();
   return w;
 }
@@ -39,7 +40,7 @@ async function openFolder(page: Page, from: Locator, name: string) {
 
 async function openTrash(page: Page) {
   await icon(page, 'trash').dblclick();
-  const w = finderAt(page, 'Trash');
+  const w = finderAt(page, 'Trash').last();
   await expect(w).toBeVisible();
   return w;
 }

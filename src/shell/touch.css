@@ -42,4 +42,5 @@ body { -webkit-tap-highlight-color: transparent; -webkit-user-select: none; }
   /* Controls. */
   .s7-button { min-height: 36px; }
   .s7-choice { min-height: 32px; }
+  .s7-welcome__card { min-height: 44px; }
 }

@@ -14,6 +14,7 @@ import { photoEditorManifest } from './PhotoEditor/manifest';
 import { paintManifest } from './Paint/manifest';
 import { videoPlayerManifest } from './VideoPlayer/manifest';
 import { welcomeManifest } from './Welcome/manifest';
+import { tourManifest } from './Tour/manifest';
 
 /** Every app in SEVEN OS. To add one, import its manifest and add it here (docs/DEVELOPMENT.md). */
 export const APPS = [
@@ -32,6 +33,7 @@ export const APPS = [
   paintManifest,
   videoPlayerManifest,
   welcomeManifest,
+  tourManifest,
 ];
 
 export function registerApps() {

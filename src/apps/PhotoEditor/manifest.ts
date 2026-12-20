@@ -14,6 +14,8 @@ export const photoEditorManifest: AppManifest = {
   // No fileTypes: Image Viewer opens images from the Finder. Use File > Open Photo… or Image Viewer's File > Edit in Photo Editor.
   title: (data) => photoState(data).title,
   hasUnsavedChanges: (data) => photoState(data).dirty,
+  // Pixels and Undo history live in memory (session.ts), so a reopened window reads its file again, clean.
+  restoreData: (data) => ({ ...data, dirty: false, canUndo: false, brightness: 0, contrast: 0 }),
   menus: ({ windowId, data, setData }) => {
     const { fileId, dirty, canUndo, scale } = photoState(data);
     return {

@@ -105,6 +105,8 @@ if (node?.kind === 'file' && node.format === 'text') {
 
 If closing a window can lose work, add `hasUnsavedChanges(data)` to the manifest and keep the flag in window data (Text Editor uses `dirty`). The close box and File > Close Window then go through `requestClose`, which asks first, Restart… and Shut Down warn, and the browser asks before the tab closes or reloads. Don't close such windows with `useWindowStore.getState().close` from your own code unless the user has already chosen to.
 
+Open windows, with their `data`, are saved and reopened on the next visit (`core/windows/session.ts`). Keep window data small and JSON (no class instances, typed arrays or functions); a window whose data is over 1 MB isn't kept. Read it back as untrusted, as always. If part of a window's state lives outside `data` (Paint's pixels, say), add `restoreData(data)` to the manifest to return data that makes sense without it, or `null` to leave the window closed.
+
 ## Add menu items
 
 Apps add menu items through `menus(ctx)` in the manifest. It is called while one of the app's windows is active and returns items for `File` and/or `View`:
@@ -225,7 +227,7 @@ The site is built for GitHub Pages and served under `/Jaimie7OS/` (see [ARCHITEC
 
 The portfolio's words and files come from the owner's JaimiePort repository.
 
-1. Clone or update JaimiePort, then run `node tools/import-portfolio.mjs <path-to-JaimiePort-clone>`. It rewrites `public/portfolio/` and `src/portfolio/profile.json`, and stops with a message if anything is out of bounds (a file over 5 MB, an image over 4096 × 4096, over 12 MB in all, or a link that isn't https: or mailto:). Running it twice changes nothing.
+1. Clone or update JaimiePort, then run `node tools/import-portfolio.mjs <path-to-JaimiePort-clone>`. It rewrites `public/portfolio/` and `src/portfolio/profile.json`, including `projects`: one card per JaimiePort project, the `featured` one first, with `name`, `folder` (its folder in Portfolio/Projects), `blurb` (the description, cut to 200 characters), `meta`, `cover` (its first picture's file name) and `video` (or `''`). Welcome's project cards and the Tour use them, and stops with a message if anything is out of bounds (a file over 5 MB, an image over 4096 × 4096, over 12 MB in all, or a link that isn't https: or mailto:). Running it twice changes nothing.
 2. Check the diff, run the checks, and commit `public/portfolio/` and `src/portfolio/profile.json`.
 3. The manifest's `version` changes with the content. Visitors who already have a Portfolio folder keep it and are told a newer one exists; Restore Portfolio gets it.
 
@@ -247,8 +249,8 @@ To try a first visit again, clear the site's data in the browser, or delete `por
 ## Tests
 
 - Unit and component tests sit next to the code as `*.test.ts` or `*.test.tsx` under `src/`. They run in jsdom with `fake-indexeddb` available; the setup file is `src/test-setup.ts`.
-- Test pure functions directly (`geometry`, `snap`, `path`, `resolve`, `settings`, `clock`, the filesystem `plan…` functions including `planCopy`, `validateTree`, `detectFormat`, `parseBackup`, `imageInfo`, `petLogic`, `wallpaper`, `precache`, `hosting`, `useLongPress`, and `parseManifest`, `parseProfile` and `safeUrl` in `src/portfolio/`, and app modules such as `calculator.ts`, `commands.ts`, `textEditor.ts`, `search.ts`, `tokenize.ts`, `codeEditor.ts`, `adjust.ts`, `paintCore.ts` and `paintState.ts`) and stores through their actions (`windowStore`, `settingsStore`, `useFsStore`, `useClipboardStore`, `useUndoStore`, `useNotificationStore`, `registry`).
+- Test pure functions directly (`geometry`, `snap`, `path`, `resolve`, `settings`, `clock`, the filesystem `plan…` functions including `planCopy`, `validateTree`, `detectFormat`, `parseBackup`, `imageInfo`, `petLogic`, `wallpaper`, `precache`, `hosting`, `useLongPress`, and `parseManifest`, `parseProfile`, `safeUrl`, `findPortfolioItem` and `tilePositions` in `src/portfolio/`, `tourState` and `tourSteps` in the Tour, and app modules such as `calculator.ts`, `commands.ts`, `textEditor.ts`, `search.ts`, `tokenize.ts`, `codeEditor.ts`, `adjust.ts`, `paintCore.ts` and `paintState.ts`) and stores through their actions (`windowStore`, `settingsStore`, `useFsStore`, `useClipboardStore`, `useUndoStore`, `useNotificationStore`, `registry`).
 - Component tests use React Testing Library. Query by role and accessible name rather than class names.
-- End-to-end tests go in `tests/e2e/` and run against a production build served by `vite preview` with the production Content-Security-Policy, at 1280x800. The `test` fixture answers `portfolio/manifest.json` with an empty 204, so tests start from a plain desktop with no Portfolio folder or Welcome window; `test.use({ portfolio: true })` turns the portfolio on (`portfolio.spec.ts`). `pages.spec.ts` checks hosting under a base path, and `touch.spec.ts` touch screens.
+- End-to-end tests go in `tests/e2e/` and run against a production build served by `vite preview` with the production Content-Security-Policy, at 1280x800. The `test` fixture answers `portfolio/manifest.json` with an empty 204, so tests start from a plain desktop with no Portfolio folder or Welcome window; `test.use({ portfolio: true })` turns the portfolio on (`portfolio.spec.ts`, `tour.spec.ts`). `pages.spec.ts` checks hosting under a base path, and `touch.spec.ts` touch screens.
 - Every new app needs at least: a manifest registration test, a component test for its main interaction, and an end-to-end test that opens it from the menu bar or desktop.
 - Every new validator needs tests for malformed, hostile and boundary input.

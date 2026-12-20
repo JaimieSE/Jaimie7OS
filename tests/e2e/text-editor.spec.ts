@@ -14,12 +14,13 @@ async function reload(page: Page) {
 /** Opens Seven HD > Documents and double-clicks a file in it. Returns the editor window and its text box. */
 async function openDocument(page: Page, name: string) {
   await openIcon(page, 'hd', 'finder');
-  const hd = finderAt(page, 'Seven HD');
+  // After a reload the windows left open come back, so there may be two: use the newest.
+  const hd = finderAt(page, 'Seven HD').last();
   await item(hd, 'Documents').dblclick();
   const docs = finderAt(page, 'Documents');
   await expect(docs).toBeVisible();
   await item(docs, name).dblclick();
-  const editor = editorAt(page, name);
+  const editor = editorAt(page, name).last();
   await expect(editor).toBeVisible();
   const text = editor.getByRole('textbox', { name });
   await expect(text).toBeVisible();

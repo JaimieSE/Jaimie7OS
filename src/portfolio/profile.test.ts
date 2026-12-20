@@ -1,4 +1,4 @@
-import { parseProfile, PROFILE, safeUrl } from './profile';
+import { MAX_PROJECTS, parseProfile, PROFILE, safeUrl } from './profile';
 
 describe('safeUrl', () => {
   it.each([
@@ -46,7 +46,37 @@ describe('parseProfile', () => {
 
   it('falls back to empty values for malformed input', () => {
     const p = parseProfile('nonsense');
-    expect(p).toMatchObject({ name: '', roles: [], statistics: [], links: [], papers: [], photo: '', simpleView: null });
+    expect(p).toMatchObject({ name: '', roles: [], statistics: [], links: [], papers: [], photo: '', simpleView: null, projects: [] });
+    expect(parseProfile({ projects: 'x' }).projects).toEqual([]);
+  });
+
+  it('keeps projects with a name and a valid folder name, and blanks bad file names', () => {
+    const good = { name: 'Robot', folder: 'Robot', blurb: 'B', meta: 'M', cover: 'a.png', video: 'v.mp4' };
+    const p = parseProfile({
+      projects: [
+        good,
+        { ...good, name: '' },
+        { ...good, folder: '../x' },
+        { ...good, folder: 'a/b' },
+        { ...good, folder: '..' },
+        { ...good, folder: 'bad\u0000name' },
+        { ...good, folder: 42 },
+        { ...good, name: 'Two', folder: 'Two', cover: '../../etc/passwd', video: 'a/b.mp4' },
+        { ...good, name: 'Three', folder: 'Three', cover: ' x.png', video: 7, blurb: 'b'.repeat(1000), meta: null },
+        null,
+        'junk',
+      ],
+    });
+    expect(p.projects).toEqual([
+      good,
+      { ...good, name: 'Two', folder: 'Two', cover: '', video: '' },
+      { name: 'Three', folder: 'Three', cover: '', video: '', blurb: 'b'.repeat(300), meta: '' },
+    ]);
+  });
+
+  it(`keeps at most ${MAX_PROJECTS} projects`, () => {
+    const projects = Array.from({ length: 50 }, (_, i) => ({ name: `P${i}`, folder: `P${i}` }));
+    expect(parseProfile({ projects }).projects).toHaveLength(MAX_PROJECTS);
   });
 
   it.each(['../secret.jpg', '/photo.jpg', 'https://example.com/a.jpg', '//example.com/a.jpg', 'portfolio/.x', 'a b.jpg'])('refuses the photo path %j', (photo) => {
@@ -58,5 +88,9 @@ describe('parseProfile', () => {
     expect(PROFILE.statistics).toHaveLength(4);
     expect(PROFILE.photo).toBe('portfolio/photo.jpg');
     for (const l of [...PROFILE.links, ...PROFILE.papers, PROFILE.simpleView!]) expect(l.url).toMatch(/^(https:\/\/|mailto:)/);
+    // The featured project comes first, with its video.
+    expect(PROFILE.projects.map((p) => p.name)).toEqual(['Lite3 Autonomous Rescue Robot', 'DalLegs', 'The Hive', 'Colonoscopy Antenna Design', 'Induction Motor Speed Control', 'PDFbot']);
+    expect(PROFILE.projects[0]).toMatchObject({ folder: 'Lite3 Autonomous Rescue Robot', video: 'lite3-stairs.mp4', cover: 'dashboard-live-view-simulator.png' });
+    for (const p of PROFILE.projects) expect(p.blurb.length).toBeLessThanOrEqual(200);
   });
 });

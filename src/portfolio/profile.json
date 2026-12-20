@@ -67,5 +67,55 @@
       "label": "Antenna poster",
       "url": "https://jaimiese.github.io/JaimiePort/assets/AntennaPoster.pdf"
     }
+  ],
+  "projects": [
+    {
+      "name": "Lite3 Autonomous Rescue Robot",
+      "folder": "Lite3 Autonomous Rescue Robot",
+      "blurb": "A DEEP Robotics Lite3 quadruped that explores an unknown, earthquake-damaged arena on its own: mapping it, crossing rubble, climbing stairs, finding survivors and hazards, and reporting each finding…",
+      "meta": "SUTD Legged Robot Challenge 2026 · Intelligent Robotics, Group 8",
+      "cover": "dashboard-live-view-simulator.png",
+      "video": "lite3-stairs.mp4"
+    },
+    {
+      "name": "DalLegs",
+      "folder": "DalLegs",
+      "blurb": "A wall cleaning robot to automate the cleaning process in hard-to-reach areas of HDB flats.",
+      "meta": "SUTD Engineering Design Innovation, 30.007",
+      "cover": "DalLegsModel.png",
+      "video": ""
+    },
+    {
+      "name": "The Hive",
+      "folder": "The Hive",
+      "blurb": "A prototype of a self deploying solar farm using swarm system to provide energy to remote areas.",
+      "meta": "SUTD 3D Project, with ST Engineering",
+      "cover": "Solar.png",
+      "video": ""
+    },
+    {
+      "name": "Colonoscopy Antenna Design",
+      "folder": "Colonoscopy Antenna Design",
+      "blurb": "A miniaturised double helical antenna designed to fit within a swallowable pill for colonoscopy applications.",
+      "meta": "Electromagnetism & Applications",
+      "cover": "Antenna.jpg",
+      "video": ""
+    },
+    {
+      "name": "Induction Motor Speed Control",
+      "folder": "Induction Motor Speed Control",
+      "blurb": "A hand-built inverter board that lets a Raspberry Pi control the speed of a single-phase induction motor, by varying the supply frequency and voltage together (V/f control).",
+      "meta": "Advanced Power Systems and Experiments · Chang Gung University, Taiwan · 2026",
+      "cover": "ACDCconverter.jpg",
+      "video": ""
+    },
+    {
+      "name": "PDFbot",
+      "folder": "PDFbot",
+      "blurb": "Ask questions about your PDFs in the browser. It finds the passages that best match your question and has Google Gemini answer from those passages only, citing each source file.",
+      "meta": "Personal project",
+      "cover": "pdfbot-retrieval.png",
+      "video": ""
+    }
   ]
 }

@@ -1,0 +1,25 @@
+/* Tour: a small window of plain text, with Back and Next along the bottom. */
+.s7-tour {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  box-sizing: border-box;
+  background: var(--s7-window-bg);
+  overflow-wrap: anywhere;
+}
+.s7-tour__body { flex: 1; min-height: 0; overflow: auto; padding: 8px 12px 4px; }
+.s7-tour__body p { margin: 6px 0; }
+.s7-tour__title { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
+.s7-tour__links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0; padding: 0; list-style: none; }
+.s7-tour__link { color: inherit; text-decoration: underline; }
+.s7-tour__link:hover { background: var(--s7-hilite); color: var(--s7-hilite-ink); }
+.s7-tour__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 8px;
+  padding: 4px 8px;
+  border-top: 1px solid var(--s7-line);
+}
+.s7-tour__count { margin: 0 auto 0 4px; font-size: var(--s7-small); }

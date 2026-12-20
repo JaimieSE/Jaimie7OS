@@ -17,6 +17,9 @@ export const paintManifest: AppManifest = {
   // No fileTypes: Image Viewer opens PNG files from Finder. Paint opens them with File > Open Picture….
   title: (data) => paintState(data).title,
   hasUnsavedChanges: (data) => data.dirty === true,
+  // The picture and its Undo history live in memory (paintDocs.ts), so a reopened window starts clean:
+  // it reads its file again, or shows a blank picture of the same size.
+  restoreData: (data) => ({ ...data, dirty: false, canUndo: false, selection: null }),
   menus: ({ windowId, data, setData }) => {
     const { dirty, canUndo, selection, zoom } = paintState(data);
     return {

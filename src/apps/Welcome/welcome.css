@@ -50,3 +50,35 @@
 }
 .s7-welcome__link { color: inherit; text-decoration: underline; }
 .s7-welcome__link:hover { background: var(--s7-hilite); color: var(--s7-hilite-ink); }
+
+/* Project cards: square, 1px lines and a hard 1px shadow, inverted while pressed, as a System 7 button would be. */
+.s7-welcome__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 8px;
+  margin: 6px 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.s7-welcome__cards > li { display: flex; }
+.s7-welcome__card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  margin: 0 1px 1px 0;
+  padding: 6px 8px;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: var(--s7-window-bg);
+  border: 1px solid var(--s7-line);
+  border-radius: var(--s7-window-radius);
+  box-shadow: 1px 1px 0 var(--s7-line);
+  cursor: default;
+}
+.s7-welcome__card:active { background: var(--s7-hilite); color: var(--s7-hilite-ink); }
+.s7-welcome__card-name { font-weight: 600; }
+.s7-welcome__card-text { display: flex; flex-direction: column; gap: 4px; }
+.s7-welcome__card-meta, .s7-welcome__card-blurb { font-size: var(--s7-small); }
+.s7-welcome__card-meta { font-style: italic; }

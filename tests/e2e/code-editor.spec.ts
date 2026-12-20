@@ -8,7 +8,8 @@ const item = (w: Locator, name: string) => w.locator('[data-item-id]').filter({ 
 
 async function openHd(page: Page) {
   await openIcon(page, 'hd', 'finder');
-  const w = finderAt(page, 'Seven HD');
+  // After a reload the windows left open come back, so there may be two: use the newest.
+  const w = finderAt(page, 'Seven HD').last();
   await expect(w).toBeVisible();
   return w;
 }
@@ -23,7 +24,7 @@ async function importText(page: Page, name: string, body: string) {
 /** Double-clicks a file in Seven HD and waits for its Code Editor window and text. */
 async function openInEditor(page: Page, hd: Locator, name: string) {
   await item(hd, name).dblclick();
-  const editor = editorAt(page, name);
+  const editor = editorAt(page, name).last();
   await expect(editor).toBeVisible();
   const text = editor.getByRole('textbox', { name });
   await expect(text).toBeVisible();
