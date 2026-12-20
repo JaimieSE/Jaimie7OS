@@ -23,6 +23,7 @@ Phase 2 adds:
 - Finder file operations: New Folder, rename in place, drag items onto folders to move them, icon and list views.
 - A Trash: Move to Trash, Put Away, and Special > Empty Trash… with confirmation. Items can also be dragged onto the Seven HD and Trash desktop icons.
 - File > Import… copies files (up to 5 MB each) from your computer, and File > Export… saves a file back to it.
+- Control Panels > Storage shows how much space SEVEN OS uses and whether the browser has agreed to keep its files (SEVEN OS asks at each start; Keep Files asks again).
 - Special > Back Up… saves every file, folder and setting as one JSON file; Special > Restore… replaces everything with a backup after checking it.
 - Files open in the app registered for their extension, or Finder says no application can open them.
 
