@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useFsStore } from './core/filesystem/fsStore';
+import { useStorageStore } from './core/persistence/storageStore';
 import { useSettingsStore } from './core/settings/settingsStore';
 import { Icon } from './components/ui/icons';
 import { Button } from './components/ui/controls';
@@ -16,7 +17,11 @@ export function App() {
   const { phase, setPhase } = useDesktopStore();
 
   useEffect(() => {
-    Promise.all([useSettingsStore.getState().load(), useFsStore.getState().load()]).finally(() => setPhase('running'));
+    Promise.all([useSettingsStore.getState().load(), useFsStore.getState().load()]).finally(() => {
+      setPhase('running');
+      // Ask once per start for the browser to keep files even when the disk fills up.
+      void useStorageStore.getState().requestKeep();
+    });
   }, [setPhase]);
 
   // Warn before the tab closes or reloads while a document has unsaved changes.

@@ -1,11 +1,31 @@
+import { useEffect, useState } from 'react';
+import { formatSize } from '../../core/filesystem/content';
+import { useStorageStore, type Persistence } from '../../core/persistence/storageStore';
 import { THEME_IDS, THEME_LABELS } from '../../core/settings/settings';
 import { useSettingsStore } from '../../core/settings/settingsStore';
 import { beep } from '../../core/sound';
 import { Button, Checkbox, Radio } from '../../components/ui/controls';
 import { PATTERN_IDS, PATTERN_LABELS, patternCss } from '../../themes/system7-classic/patterns';
 
+const KEEP_TEXT: Record<Persistence, string> = {
+  unknown: 'Checking whether this browser keeps your files…',
+  persisted: 'Your files are kept until you delete them.',
+  'not-persisted': 'The browser may clear your files if the disk gets full. Back up often.',
+  unsupported: "This browser can't promise to keep your files. Back up often.",
+};
+
 export function ControlPanels() {
   const { settings, storage, update } = useSettingsStore();
+  const { persistence, usage, refresh, requestKeep } = useStorageStore();
+  const [refused, setRefused] = useState(false);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  async function keepFiles() {
+    setRefused((await requestKeep()) !== 'persisted');
+  }
 
   return (
     <div className="s7-panels">
@@ -75,6 +95,22 @@ export function ControlPanels() {
           <Checkbox label="Play alert sounds" checked={settings.soundEnabled} onChange={(e) => update({ soundEnabled: e.target.checked })} />
           <Button onClick={beep} disabled={!settings.soundEnabled}>Test sound</Button>
         </div>
+      </fieldset>
+
+      <fieldset className="s7-group">
+        <legend>Storage</legend>
+        <p className="s7-panels__note">
+          {usage ? `Using ${formatSize(usage.usage)} of about ${formatSize(usage.quota)} this browser allows.` : "This browser doesn't say how much space is used."}
+        </p>
+        <p className="s7-panels__note" role="status">
+          {KEEP_TEXT[persistence]}
+          {refused && persistence === 'not-persisted' ? ' The browser said no. Installing SEVEN OS or using it often can change that.' : ''}
+        </p>
+        {persistence === 'not-persisted' && (
+          <div className="s7-row">
+            <Button onClick={() => void keepFiles()}>Keep Files</Button>
+          </div>
+        )}
       </fieldset>
 
       <p className="s7-panels__note" role="status">

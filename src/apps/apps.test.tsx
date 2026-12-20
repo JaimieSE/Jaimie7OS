@@ -210,7 +210,7 @@ describe('Control Panels', () => {
   it('says when settings cannot be saved', () => {
     useSettingsStore.setState({ storage: 'unavailable' });
     const win = openPanels();
-    expect(within(win).getByRole('status')).toHaveTextContent("won't let SEVEN OS save settings");
+    expect(within(win).getAllByRole('status').some((s) => s.textContent?.includes("won't let SEVEN OS save settings"))).toBe(true);
   });
 });
 

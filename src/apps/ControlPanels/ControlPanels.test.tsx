@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { registerApps } from '..';
 import { App } from '../../App';
 import { readValue } from '../../core/persistence/db';
+import { useStorageStore } from '../../core/persistence/storageStore';
 import { DEFAULT_SETTINGS, THEME_IDS, THEME_LABELS } from '../../core/settings/settings';
 import { useSettingsStore } from '../../core/settings/settingsStore';
 import { useWindowStore } from '../../core/windows/windowStore';
@@ -140,5 +141,60 @@ describe('icon size on the desktop', () => {
     expect(svgSize('hd')).toBe('16');
     expect(document.querySelector('[data-icon-id="hd"]')).toHaveClass('s7-desktop-icon--small');
     expect(gap()).toBe(56);
+  });
+});
+
+describe('Control Panels storage', () => {
+  const original = Object.getOwnPropertyDescriptor(navigator, 'storage');
+  function fakeStorage(persisted: boolean, grant: boolean) {
+    let kept = persisted;
+    const persist = vi.fn(async () => (kept = grant));
+    Object.defineProperty(navigator, 'storage', {
+      configurable: true,
+      value: { persist, persisted: async () => kept, estimate: async () => ({ usage: 3 * 1024 * 1024, quota: 120 * 1024 ** 3 }) },
+    });
+    return persist;
+  }
+  afterEach(() => {
+    if (original) Object.defineProperty(navigator, 'storage', original);
+    else delete (navigator as unknown as Record<string, unknown>).storage;
+    useStorageStore.setState({ persistence: 'unknown', usage: null });
+  });
+
+  it('shows the space used and keeps files when asked', async () => {
+    const persist = fakeStorage(false, true);
+    const user = userEvent.setup();
+    render(<ControlPanels />);
+    const group = screen.getByRole('group', { name: 'Storage' });
+    expect(await within(group).findByText('Using 3.0 MB of about 120.0 GB this browser allows.')).toBeInTheDocument();
+    expect(within(group).getByRole('status')).toHaveTextContent('The browser may clear your files if the disk gets full.');
+    await user.click(within(group).getByRole('button', { name: 'Keep Files' }));
+    expect(persist).toHaveBeenCalledOnce();
+    expect(within(group).getByRole('status')).toHaveTextContent('Your files are kept until you delete them.');
+    expect(within(group).queryByRole('button', { name: 'Keep Files' })).not.toBeInTheDocument();
+  });
+
+  it('says so when the browser refuses', async () => {
+    fakeStorage(false, false);
+    const user = userEvent.setup();
+    render(<ControlPanels />);
+    const group = screen.getByRole('group', { name: 'Storage' });
+    await user.click(await within(group).findByRole('button', { name: 'Keep Files' }));
+    expect(within(group).getByRole('status')).toHaveTextContent('The browser said no.');
+  });
+
+  it('copes with a browser that has no storage API', async () => {
+    Object.defineProperty(navigator, 'storage', { configurable: true, value: undefined });
+    render(<ControlPanels />);
+    const group = screen.getByRole('group', { name: 'Storage' });
+    expect(await within(group).findByText("This browser can't promise to keep your files. Back up often.")).toBeInTheDocument();
+    expect(within(group).getByText("This browser doesn't say how much space is used.")).toBeInTheDocument();
+    expect(within(group).queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('asks the browser to keep files once the desktop starts', async () => {
+    const persist = fakeStorage(false, true);
+    render(<App />);
+    await vi.waitFor(() => expect(persist).toHaveBeenCalledOnce());
   });
 });

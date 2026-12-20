@@ -39,7 +39,8 @@ The host that serves the site (for example Cloudflare Pages) may keep standard r
 
 - Data stays until you or your browser removes it.
 - Clearing site data, cookies or browsing history for the site deletes it.
-- Browsers may evict IndexedDB data when the device is low on storage, and private or incognito windows discard it when closed.
+- Browsers may evict IndexedDB data when the device is low on storage, and private or incognito windows discard it when closed. To prevent that, SEVEN OS asks the browser on each start to keep its data (`navigator.storage.persist()`); Chrome and Safari decide silently, Firefox may ask you. Control Panels > Storage shows the answer, a Keep Files button to ask again, and the space used. The space figure is the browser's own estimate, read on your device and never sent anywhere.
+- Safari also deletes site data after seven days without a visit, unless SEVEN OS is added to the Home Screen or Dock.
 - If the browser blocks storage, settings and files are kept only until you close the tab. Control Panels and Finder say so.
 - Moving an item to the Trash keeps it. Special > Empty Trash… deletes it from the database.
 

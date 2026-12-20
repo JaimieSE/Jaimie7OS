@@ -71,6 +71,9 @@ describe('formatSize', () => {
     [1024 * 1024 - 1, '1024K'],
     [1024 * 1024, '1.0 MB'],
     [MAX_IMPORT_BYTES, '5.0 MB'],
+    [1024 ** 3 - 1, '1024.0 MB'],
+    [1024 ** 3, '1.0 GB'],
+    [250 * 1024 ** 3, '250.0 GB'],
   ])('%i => %s', (n, out) => {
     expect(formatSize(n)).toBe(out);
   });
