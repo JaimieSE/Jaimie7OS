@@ -43,7 +43,7 @@ I graduate in May 2027 and I'm looking for full-time roles in robotics, automati
 
 ## About the site
 
-SEVEN OS is a desktop that runs entirely in your browser. I built it with AI coding assistants (Claude Code), steering the design, the rules and the reviews.
+SEVEN OS is a desktop that runs entirely in your browser.
 
 - **A real desktop:** windows you can drag, resize, zoom and snap; four desktops; a Finder with folders, Trash, undo, cut, copy and paste.
 - **Apps:** Text Editor, Code Editor, Paint, Photo Editor, Image Viewer, Music Player, Video Player, Calculator, Terminal and Find.
